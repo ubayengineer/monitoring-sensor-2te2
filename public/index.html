@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html>
+<head><title>Monitoring Sensor Kelas</title></head>
+<body>
+  <h1>Dashboard Monitoring Sensor</h1>
+  <a href="/api/download"><button>Download Laporan Excel (CSV)</button></a>
+  <pre id="tampilan-data">Memuat data...</pre>
+
+  <script>
+    // Temanmu yang bagian web cukup mengedit desain HTML/CSS dan memakai fungsi fetch ini:
+    setInterval(() => {
+      fetch('/api/sensor')
+        .then(res => res.json())
+        .then(data => {
+          document.getElementById('tampilan-data').innerText = JSON.stringify(data, null, 2);
+        });
+    }, 3000);
+  </script>
+</body>
+</html>
