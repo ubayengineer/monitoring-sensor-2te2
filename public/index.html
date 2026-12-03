@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f7f4">
-  <meta name="description" content="Pantau data suhu, asap, dan udara dari sensor setiap kelompok secara real-time.">
-  <title>Sensorly — Monitoring Sensor Kelas</title>
+  <meta name="description" content="Kenali Sensorly, sistem monitoring sensor lingkungan kelas dan lokasi penempatannya.">
+  <title>Sensorly — Beranda</title>
   <style>
     :root {
       color-scheme: light;
@@ -22,6 +22,8 @@
 
     * { box-sizing: border-box; }
 
+    html { scroll-behavior: smooth; }
+
     body {
       margin: 0;
       background: var(--paper);
@@ -30,7 +32,9 @@
       -webkit-font-smoothing: antialiased;
     }
 
+    body.menu-open { overflow: hidden; }
     a { color: inherit; text-decoration: none; }
+    button { font: inherit; }
 
     .page-shell {
       width: min(1120px, calc(100% - 48px));
@@ -66,53 +70,50 @@
 
     .brand-mark svg { width: 21px; height: 21px; }
 
-    .topbar-right {
+    .header-actions {
       display: flex;
       align-items: center;
-      gap: 22px;
-      color: var(--muted);
-      font-size: 13px;
+      gap: 14px;
     }
 
-    .connection {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      color: #64736a;
+    .home-label {
+      padding: 8px 12px;
+      color: var(--green-dark);
+      background: #eaf4ec;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 700;
     }
 
-    .connection-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #d7a94b;
-      box-shadow: 0 0 0 4px rgba(215, 169, 75, .12);
+    .menu-toggle {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      color: var(--ink);
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      cursor: pointer;
+      transition: background .2s ease, transform .2s ease;
     }
 
-    .connection.is-online .connection-dot {
-      background: #39a66d;
-      box-shadow: 0 0 0 4px rgba(57, 166, 109, .12);
-    }
-
-    .connection.is-error .connection-dot {
-      background: #cf6258;
-      box-shadow: 0 0 0 4px rgba(207, 98, 88, .12);
-    }
+    .menu-toggle:hover { background: #edf5ef; transform: translateY(-1px); }
+    .menu-toggle svg { width: 20px; height: 20px; }
 
     .hero {
       position: relative;
       overflow: hidden;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      min-height: 270px;
+      min-height: 380px;
       margin-top: 34px;
-      padding: 45px 54px;
+      padding: 54px 58px;
       color: #fff;
       background:
         radial-gradient(ellipse at 86% 22%, rgba(108, 186, 128, .28), transparent 34%),
         linear-gradient(118deg, #15583b 0%, #237b54 56%, #338961 100%);
-      border-radius: 24px;
+      border-radius: 26px;
       box-shadow: 0 18px 42px rgba(30, 104, 67, .16);
     }
 
@@ -129,13 +130,13 @@
       pointer-events: none;
     }
 
-    .hero-content { position: relative; z-index: 1; max-width: 610px; }
+    .hero-content { position: relative; z-index: 1; max-width: 650px; }
 
     .eyebrow {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      margin-bottom: 16px;
+      margin-bottom: 19px;
       color: #d5efdc;
       font-size: 11px;
       font-weight: 750;
@@ -146,30 +147,27 @@
     .eyebrow-line { width: 21px; height: 1px; background: #b7dfc1; }
 
     h1 {
-      max-width: 560px;
+      max-width: 640px;
       margin: 0;
-      font-size: clamp(32px, 4vw, 46px);
+      font-size: clamp(38px, 5vw, 58px);
       font-weight: 680;
-      letter-spacing: -1.7px;
-      line-height: 1.12;
+      letter-spacing: -2.2px;
+      line-height: 1.08;
     }
 
     .hero p {
-      max-width: 500px;
-      margin: 15px 0 0;
-      color: rgba(255, 255, 255, .79);
+      max-width: 520px;
+      margin: 18px 0 0;
+      color: rgba(255, 255, 255, .82);
       font-size: 15px;
-      line-height: 1.7;
+      line-height: 1.75;
     }
 
-    .hero-action {
-      position: relative;
-      z-index: 1;
+    .hero-link {
       display: inline-flex;
-      flex: 0 0 auto;
       align-items: center;
-      gap: 10px;
-      margin-left: 30px;
+      gap: 9px;
+      margin-top: 27px;
       padding: 13px 17px;
       color: var(--green-dark);
       background: #fff;
@@ -180,19 +178,19 @@
       transition: transform .2s ease, box-shadow .2s ease;
     }
 
-    .hero-action:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(12,49,30,.19); }
-    .hero-action svg { width: 17px; height: 17px; }
+    .hero-link:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(12,49,30,.19); }
+    .hero-link svg { width: 17px; height: 17px; }
 
-    .overview {
-      display: flex;
-      align-items: end;
-      justify-content: space-between;
-      gap: 20px;
-      margin: 38px 0 18px;
+    .intro-section {
+      display: grid;
+      grid-template-columns: .9fr 1.1fr;
+      gap: 66px;
+      align-items: start;
+      padding: 78px 0 74px;
     }
 
     .section-kicker {
-      margin: 0 0 7px;
+      margin: 0 0 9px;
       color: var(--green);
       font-size: 10px;
       font-weight: 800;
@@ -202,198 +200,270 @@
 
     h2 {
       margin: 0;
-      font-size: 23px;
+      font-size: clamp(24px, 3vw, 32px);
       font-weight: 700;
-      letter-spacing: -.65px;
+      letter-spacing: -.9px;
+      line-height: 1.2;
     }
 
-    .updated {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding-bottom: 3px;
-      color: var(--muted);
-      font-size: 12px;
+    .intro-copy {
+      margin: 2px 0 0;
+      color: #68756d;
+      font-size: 14px;
+      line-height: 1.85;
     }
 
-    .updated svg { width: 15px; height: 15px; }
-
-    .summary-grid {
+    .feature-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 16px;
+      gap: 15px;
+      padding-bottom: 77px;
     }
 
-    .summary-card {
-      display: flex;
-      align-items: center;
-      gap: 15px;
-      min-height: 105px;
-      padding: 20px 22px;
+    .feature-card {
+      padding: 23px 22px;
       background: var(--white);
       border: 1px solid rgba(31, 57, 43, .04);
       border-radius: 16px;
       box-shadow: var(--shadow);
     }
 
-    .summary-icon {
+    .feature-icon {
       display: grid;
-      flex: 0 0 auto;
-      width: 44px;
-      height: 44px;
+      width: 43px;
+      height: 43px;
       place-items: center;
-      border-radius: 14px;
+      margin-bottom: 17px;
+      color: var(--green);
+      background: var(--mint);
+      border-radius: 13px;
     }
 
-    .summary-icon svg { width: 21px; height: 21px; }
-    .summary-icon.green { color: #268352; background: #e8f5eb; }
-    .summary-icon.amber { color: #b67a23; background: #fbf1dc; }
-    .summary-icon.blue { color: #487db0; background: #eaf2fa; }
-    .summary-label { margin-bottom: 5px; color: var(--muted); font-size: 12px; }
-    .summary-value { font-size: 21px; font-weight: 740; letter-spacing: -.5px; }
-    .summary-value small { margin-left: 3px; color: #8b968f; font-size: 12px; font-weight: 550; }
+    .feature-icon.amber { color: #b67a23; background: #fbf1dc; }
+    .feature-icon.blue { color: #487db0; background: #eaf2fa; }
+    .feature-icon svg { width: 21px; height: 21px; }
+    .feature-card h3 { margin: 0; font-size: 14px; font-weight: 730; }
+    .feature-card p { margin: 8px 0 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
 
-    .groups-heading {
+    .map-section { padding-bottom: 75px; }
+
+    .section-heading {
       display: flex;
-      align-items: center;
+      align-items: end;
       justify-content: space-between;
-      margin: 39px 0 16px;
+      gap: 22px;
+      margin-bottom: 20px;
     }
 
-    .groups-heading h2 { font-size: 20px; }
+    .section-heading h2 { font-size: 25px; }
 
-    .live-label {
+    .map-status {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      color: var(--green);
+      gap: 8px;
+      padding: 8px 11px;
+      color: #8a6a2d;
+      background: #fbf3e2;
+      border-radius: 99px;
       font-size: 11px;
       font-weight: 700;
+      white-space: nowrap;
     }
 
-    .live-label span {
+    .map-status::before {
       width: 7px;
       height: 7px;
-      background: #48ad74;
+      background: #c99b40;
       border-radius: 50%;
-      box-shadow: 0 0 0 4px rgba(72, 173, 116, .11);
+      content: "";
     }
 
-    .sensor-grid {
+    .map-card {
+      overflow: hidden;
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 16px;
-      padding-bottom: 46px;
-    }
-
-    .sensor-card {
-      min-width: 0;
-      padding: 20px;
+      grid-template-columns: 1.25fr .75fr;
+      min-height: 300px;
       background: var(--white);
       border: 1px solid rgba(31, 57, 43, .05);
-      border-radius: 16px;
+      border-radius: 19px;
       box-shadow: var(--shadow);
-      animation: rise-in .35s ease both;
     }
 
-    @keyframes rise-in {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
+    .map-canvas {
+      min-height: 300px;
+      overflow: hidden;
+      background: #edf2eb;
     }
 
-    .sensor-card-top {
+    .map-canvas iframe {
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-height: 300px;
+      border: 0;
+    }
+
+    .map-details {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
+      flex-direction: column;
+      justify-content: center;
+      padding: 33px;
+    }
+
+    .map-details h3 { margin: 0; font-size: 17px; letter-spacing: -.3px; }
+    .map-details > p { margin: 10px 0 0; color: var(--muted); font-size: 12px; line-height: 1.75; }
+    .map-details > p strong { color: var(--ink); font-size: 13px; font-weight: 700; }
+
+    .location-note {
+      display: flex;
       gap: 10px;
-      padding-bottom: 17px;
-      border-bottom: 1px solid #eff2ef;
-    }
-
-    .group-name { display: flex; align-items: center; gap: 11px; }
-    .group-avatar {
-      display: grid;
-      width: 38px;
-      height: 38px;
-      place-items: center;
-      color: var(--green-dark);
-      background: var(--mint);
+      margin-top: 22px;
+      padding: 13px;
+      color: #617067;
+      background: #f3f7f3;
       border-radius: 12px;
-      font-size: 12px;
-      font-weight: 800;
-    }
-
-    .group-name strong { display: block; font-size: 13px; font-weight: 720; }
-    .group-name small { display: block; margin-top: 3px; color: #89948d; font-size: 10px; }
-
-    .sensor-state {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      color: #358257;
-      font-size: 10px;
-      font-weight: 700;
-    }
-
-    .sensor-state::before { width: 6px; height: 6px; background: currentColor; border-radius: 50%; content: ""; }
-
-    .readings {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 9px;
-      padding-top: 17px;
-    }
-
-    .reading-label { display: block; margin-bottom: 7px; color: #89948d; font-size: 10px; }
-    .reading-value { overflow: hidden; display: block; color: #26342c; font-size: 16px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-    .reading-value small { margin-left: 2px; color: #8b968f; font-size: 10px; font-weight: 500; }
-
-    .empty-state, .error-state {
-      grid-column: 1 / -1;
-      padding: 32px 20px;
-      color: var(--muted);
-      background: #fff;
-      border: 1px dashed #dce5dd;
-      border-radius: 16px;
-      text-align: center;
-      font-size: 13px;
+      font-size: 11px;
       line-height: 1.6;
     }
 
-    .error-state { color: #a64b45; background: #fffafa; border-color: #f0d7d4; }
+    .location-note svg { flex: 0 0 auto; width: 17px; height: 17px; color: var(--green); }
+
+    .map-link {
+      align-self: flex-start;
+      margin-top: 16px;
+      color: var(--green);
+      font-size: 11px;
+      font-weight: 750;
+    }
+
+    .map-link:hover { color: var(--green-dark); text-decoration: underline; }
 
     footer {
       display: flex;
       justify-content: space-between;
       gap: 15px;
-      padding: 18px 0 27px;
+      padding: 19px 0 27px;
       color: #929d95;
       border-top: 1px solid var(--line);
       font-size: 11px;
     }
 
+    .sidebar-backdrop {
+      position: fixed;
+      z-index: 10;
+      inset: 0;
+      visibility: hidden;
+      background: rgba(16, 31, 22, .38);
+      opacity: 0;
+      transition: opacity .25s ease, visibility .25s ease;
+    }
+
+    .sidebar {
+      position: fixed;
+      z-index: 11;
+      top: 0;
+      right: 0;
+      display: flex;
+      flex-direction: column;
+      width: min(340px, calc(100% - 42px));
+      height: 100dvh;
+      padding: 25px;
+      background: #fff;
+      box-shadow: -20px 0 50px rgba(20, 45, 28, .12);
+      transform: translateX(105%);
+      transition: transform .28s ease;
+    }
+
+    body.menu-open .sidebar-backdrop { visibility: visible; opacity: 1; }
+    body.menu-open .sidebar { transform: translateX(0); }
+
+    .sidebar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 23px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .sidebar-title { font-size: 15px; font-weight: 750; }
+
+    .sidebar-close {
+      display: grid;
+      width: 36px;
+      height: 36px;
+      place-items: center;
+      color: #64736a;
+      background: #f3f6f3;
+      border: 0;
+      border-radius: 11px;
+      cursor: pointer;
+    }
+
+    .sidebar-close svg { width: 18px; height: 18px; }
+    .nav-label { margin: 24px 0 10px; color: #9aa49d; font-size: 10px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; }
+    .sidebar-nav { display: grid; gap: 6px; }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      color: #59665e;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 650;
+      transition: background .2s ease, color .2s ease;
+    }
+
+    .nav-link svg { width: 18px; height: 18px; }
+    .nav-link:hover, .nav-link.active { color: var(--green-dark); background: #edf6ef; }
+
+    .nav-link.disabled {
+      color: #9da69f;
+      cursor: not-allowed;
+    }
+
+    .nav-link.disabled:hover { color: #9da69f; background: transparent; }
+    .coming-soon { margin-left: auto; color: #a0aaa2; font-size: 9px; font-weight: 650; }
+
+    .sidebar-note {
+      margin-top: auto;
+      padding: 15px;
+      color: #5e6d63;
+      background: #f2f7f2;
+      border-radius: 14px;
+      font-size: 11px;
+      line-height: 1.65;
+    }
+
     @media (max-width: 760px) {
-      .hero { min-height: 0; padding: 37px 32px; }
-      .hero-action { margin-left: 15px; }
-      .summary-grid, .sensor-grid { grid-template-columns: repeat(2, 1fr); }
+      .hero { min-height: 350px; padding: 44px 38px; }
+      .intro-section { grid-template-columns: 1fr; gap: 17px; padding: 61px 0 52px; }
+      .feature-grid { gap: 10px; }
+      .feature-card { padding: 20px 17px; }
+      .map-card { grid-template-columns: 1fr; }
+      .map-canvas { min-height: 260px; }
+      .map-details { padding: 25px; }
     }
 
     @media (max-width: 560px) {
       .page-shell { width: min(100% - 32px, 440px); }
       .topbar { height: 68px; }
       .brand { font-size: 17px; }
-      .topbar-right { gap: 0; }
-      .topbar-right > span:last-child { display: none; }
-      .hero { display: block; margin-top: 22px; padding: 31px 25px; border-radius: 19px; }
-      h1 { font-size: 34px; }
+      .hero { min-height: 360px; margin-top: 22px; padding: 35px 26px; border-radius: 20px; }
+      h1 { font-size: 39px; letter-spacing: -1.6px; }
       .hero p { font-size: 13px; }
-      .hero-action { margin: 22px 0 0; }
-      .overview { align-items: start; flex-direction: column; margin-top: 31px; }
-      h2 { font-size: 21px; }
-      .summary-grid { grid-template-columns: 1fr; gap: 10px; }
-      .summary-card { min-height: 87px; padding: 16px 18px; }
-      .groups-heading { margin-top: 30px; }
-      .sensor-grid { grid-template-columns: 1fr; gap: 11px; }
+      .intro-section { padding: 49px 0 43px; }
+      .feature-grid { grid-template-columns: 1fr; padding-bottom: 54px; }
+      .feature-card { display: grid; grid-template-columns: 43px 1fr; column-gap: 13px; padding: 17px; }
+      .feature-icon { grid-row: span 2; margin: 0; }
+      .feature-card h3 { align-self: end; }
+      .feature-card p { margin-top: 4px; }
+      .section-heading { align-items: start; flex-direction: column; gap: 12px; }
+      .section-heading h2 { font-size: 23px; }
+      .map-section { padding-bottom: 54px; }
+      .map-canvas { min-height: 250px; }
+      .map-canvas iframe { min-height: 250px; }
       footer { flex-direction: column; }
     }
 
@@ -415,219 +485,176 @@
         </span>
         Sensorly
       </a>
-      <div class="topbar-right">
-        <span class="connection" id="connection-status" role="status" aria-live="polite">
-          <span class="connection-dot"></span>
-          <span id="connection-label">Menghubungkan...</span>
-        </span>
-        <span>Monitoring Sensor Kelas</span>
+      <div class="header-actions">
+        <span class="home-label">Beranda</span>
+        <button class="menu-toggle" id="menu-open" type="button" aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"/>
+          </svg>
+        </button>
       </div>
     </header>
 
     <main>
-      <section class="hero" aria-labelledby="hero-title">
+      <section class="hero" id="beranda" aria-labelledby="hero-title">
         <div class="hero-content">
-          <div class="eyebrow"><span class="eyebrow-line"></span> Pemantauan real-time</div>
-          <h1 id="hero-title">Lingkungan kelas, dalam kendali.</h1>
-          <p>Pantau kondisi suhu, asap, dan udara dari setiap kelompok dalam satu tampilan yang mudah dipahami.</p>
-        </div>
-        <a class="hero-action" href="/api/download" download>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3"/>
-          </svg>
-          Unduh laporan
-        </a>
-      </section>
-
-      <section aria-labelledby="overview-title">
-        <div class="overview">
-          <div>
-            <p class="section-kicker">Ringkasan kondisi</p>
-            <h2 id="overview-title">Gambaran hari ini</h2>
-          </div>
-          <div class="updated">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+          <div class="eyebrow"><span class="eyebrow-line"></span> Kenali Sensorly</div>
+          <h1 id="hero-title">Lingkungan kelas yang lebih terpantau.</h1>
+          <p>Sensorly membantu memantau suhu, asap, dan kondisi udara di lingkungan kelas. Semua informasi sensor dirancang agar mudah dipahami dan dapat diakses dalam satu tempat.</p>
+          <a class="hero-link" href="#lokasi-sensor">
+            Lihat lokasi sensor
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14m-6-6 6 6-6 6"/>
             </svg>
-            Diperbarui <time id="last-updated">menunggu data</time>
-          </div>
-        </div>
-
-        <div class="summary-grid" aria-live="polite">
-          <article class="summary-card">
-            <span class="summary-icon green" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M14 14.76V5a2 2 0 0 0-4 0v9.76a4 4 0 1 0 4 0Z"/><path d="M12 11v7"/>
-              </svg>
-            </span>
-            <div><div class="summary-label">Rata-rata suhu</div><div class="summary-value" id="average-temperature">—<small>°C</small></div></div>
-          </article>
-          <article class="summary-card">
-            <span class="summary-icon amber" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 3c1.4 2.2.5 3.8-.4 5.1-1 1.3-1.6 2.3-.9 3.6.4.7 1.1 1.1 1.9 1.1 1.4 0 2.4-1.2 2.2-2.6 2.2 1.7 3.2 3.5 3.2 5.7a6 6 0 0 1-12 0c0-2.4 1.2-4.5 3.3-6.4C9.2 7.3 10.1 5 12 3Z"/>
-              </svg>
-            </span>
-            <div><div class="summary-label">Rata-rata asap</div><div class="summary-value" id="average-smoke">—<small>sensor</small></div></div>
-          </article>
-          <article class="summary-card">
-            <span class="summary-icon blue" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 8h12a2.5 2.5 0 1 0-2.5-2.5M2 12h17a2.5 2.5 0 1 1-2.5 2.5M4 16h8a2.5 2.5 0 1 1-2.5 2.5"/>
-              </svg>
-            </span>
-            <div><div class="summary-label">Rata-rata udara</div><div class="summary-value" id="average-air">—<small>sensor</small></div></div>
-          </article>
+          </a>
         </div>
       </section>
 
-      <section aria-labelledby="groups-title">
-        <div class="groups-heading">
-          <h2 id="groups-title">Data sensor per kelompok</h2>
-          <span class="live-label"><span></span> Pembaruan otomatis</span>
+      <section class="intro-section" id="tentang" aria-labelledby="about-title">
+        <div>
+          <p class="section-kicker">Tentang Sensorly</p>
+          <h2 id="about-title">Mengenal kondisi ruang belajar, lebih mudah.</h2>
         </div>
-        <div class="sensor-grid" id="sensor-grid" aria-live="polite" aria-busy="true">
-          <div class="empty-state">Sedang mengambil data sensor...</div>
+        <p class="intro-copy">Sensorly adalah halaman informasi untuk sistem pemantauan sensor kelas. Sensor yang ditempatkan di area pemantauan mengirimkan pembacaan untuk membantu mengenali kondisi lingkungan. Beranda ini menjadi titik awal untuk mengenal sistem dan melihat lokasi penempatan sensor.</p>
+      </section>
+
+      <section class="feature-grid" aria-label="Informasi yang dipantau">
+        <article class="feature-card">
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 14.76V5a2 2 0 0 0-4 0v9.76a4 4 0 1 0 4 0Z"/><path d="M12 11v7"/>
+            </svg>
+          </span>
+          <h3>Suhu</h3>
+          <p>Pembacaan suhu dari sensor di area kelas.</p>
+        </article>
+        <article class="feature-card">
+          <span class="feature-icon amber" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3c1.4 2.2.5 3.8-.4 5.1-1 1.3-1.6 2.3-.9 3.6.4.7 1.1 1.1 1.9 1.1 1.4 0 2.4-1.2 2.2-2.6 2.2 1.7 3.2 3.5 3.2 5.7a6 6 0 0 1-12 0c0-2.4 1.2-4.5 3.3-6.4C9.2 7.3 10.1 5 12 3Z"/>
+            </svg>
+          </span>
+          <h3>Asap</h3>
+          <p>Pemantauan pembacaan sensor asap di ruang kelas.</p>
+        </article>
+        <article class="feature-card">
+          <span class="feature-icon blue" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 8h12a2.5 2.5 0 1 0-2.5-2.5M2 12h17a2.5 2.5 0 1 1-2.5 2.5M4 16h8a2.5 2.5 0 1 1-2.5 2.5"/>
+            </svg>
+          </span>
+          <h3>Udara</h3>
+          <p>Data sensor udara ditampilkan sebagai informasi pemantauan.</p>
+        </article>
+      </section>
+
+      <section class="map-section" id="lokasi-sensor" aria-labelledby="map-title">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">Lokasi perangkat</p>
+            <h2 id="map-title">Peta penempatan sensor</h2>
+          </div>
+          <span class="map-status">Titik simulasi</span>
+        </div>
+        <div class="map-card">
+          <div class="map-canvas">
+            <iframe
+              title="Peta OpenStreetMap dengan titik lokasi simulasi sensor di Balikpapan"
+              src="https://www.openstreetmap.org/export/embed.html?bbox=116.8029%2C-1.2879%2C116.9029%2C-1.1879&amp;layer=mapnik&amp;marker=-1.2379%2C116.8529"
+              loading="lazy"
+              referrerpolicy="no-referrer">
+            </iframe>
+          </div>
+          <div class="map-details">
+            <p class="section-kicker">Informasi peta</p>
+            <h3>Koordinat simulasi</h3>
+            <p><strong>-1.2379, 116.8529</strong><br>Balikpapan, Indonesia</p>
+            <div class="location-note">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>
+              </svg>
+              <span>Lokasi ini hanya contoh untuk pratinjau. Ganti dengan koordinat sensor yang sebenarnya sebelum digunakan.</span>
+            </div>
+            <a class="map-link" href="https://www.openstreetmap.org/?mlat=-1.2379&amp;mlon=116.8529#map=14/-1.2379/116.8529" target="_blank" rel="noopener noreferrer">Buka peta lebih besar</a>
+          </div>
         </div>
       </section>
     </main>
 
     <footer>
       <span>Sensorly · Sistem Monitoring Sensor Kelas</span>
-      <span>Data diperbarui otomatis setiap 3 detik</span>
+      <span>Beranda informasi Sensorly</span>
     </footer>
   </div>
 
+  <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+  <aside class="sidebar" id="sidebar" aria-label="Menu utama" aria-hidden="true" inert>
+    <div class="sidebar-header">
+      <span class="sidebar-title">Menu navigasi</span>
+      <button class="sidebar-close" id="menu-close" type="button" aria-label="Tutup menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <path d="m6 6 12 12M18 6 6 18"/>
+        </svg>
+      </button>
+    </div>
+    <p class="nav-label">Halaman</p>
+    <nav class="sidebar-nav">
+      <a class="nav-link active" href="#beranda" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1Z"/>
+        </svg>
+        Beranda
+      </a>
+      <a class="nav-link" href="#lokasi-sensor">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>
+        </svg>
+        Peta sensor
+      </a>
+      <a class="nav-link disabled" href="#dashboard" aria-disabled="true" tabindex="-1">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/>
+        </svg>
+        Dashboard
+        <span class="coming-soon">Segera</span>
+      </a>
+      <a class="nav-link disabled" href="#portofolio" aria-disabled="true" tabindex="-1">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 6-7"/>
+        </svg>
+        Portofolio
+        <span class="coming-soon">Segera</span>
+      </a>
+    </nav>
+    <div class="sidebar-note">Dashboard data sensor dan portofolio grafik akan tersedia pada tahap pengembangan berikutnya.</div>
+  </aside>
+
   <script>
-    const sensorGrid = document.getElementById('sensor-grid');
-    const connectionStatus = document.getElementById('connection-status');
-    const connectionLabel = document.getElementById('connection-label');
-    const lastUpdated = document.getElementById('last-updated');
+    const menuOpenButton = document.getElementById('menu-open');
+    const menuCloseButton = document.getElementById('menu-close');
+    const sidebar = document.getElementById('sidebar');
+    const sidebarBackdrop = document.getElementById('sidebar-backdrop');
 
-    function formatValue(value, digits) {
-      const number = Number(value);
-      return Number.isFinite(number)
-        ? number.toLocaleString('id-ID', { maximumFractionDigits: digits })
-        : '—';
+    function setMenuOpen(isOpen) {
+      document.body.classList.toggle('menu-open', isOpen);
+      menuOpenButton.setAttribute('aria-expanded', String(isOpen));
+      sidebar.setAttribute('aria-hidden', String(!isOpen));
+      sidebar.inert = !isOpen;
+      if (isOpen) menuCloseButton.focus();
+      else menuOpenButton.focus();
     }
 
-    function makeReading(label, value, unit, digits) {
-      const reading = document.createElement('div');
-      const readingLabel = document.createElement('span');
-      const readingValue = document.createElement('span');
-      const unitLabel = document.createElement('small');
-
-      readingLabel.className = 'reading-label';
-      readingLabel.textContent = label;
-      readingValue.className = 'reading-value';
-      readingValue.textContent = formatValue(value, digits);
-      unitLabel.textContent = unit;
-      readingValue.appendChild(unitLabel);
-      reading.append(readingLabel, readingValue);
-      return reading;
-    }
-
-    function renderSensors(sensors) {
-      sensorGrid.replaceChildren();
-
-      if (!Array.isArray(sensors) || sensors.length === 0) {
-        const empty = document.createElement('div');
-        empty.className = 'empty-state';
-        empty.textContent = 'Belum ada data sensor. Data akan tampil di sini setelah sensor mulai mengirimkan pembacaan.';
-        sensorGrid.appendChild(empty);
-        document.getElementById('average-temperature').innerHTML = '—<small>°C</small>';
-        document.getElementById('average-smoke').innerHTML = '—<small>sensor</small>';
-        document.getElementById('average-air').innerHTML = '—<small>sensor</small>';
-        return;
+    menuOpenButton.addEventListener('click', () => setMenuOpen(true));
+    menuCloseButton.addEventListener('click', () => setMenuOpen(false));
+    sidebarBackdrop.addEventListener('click', () => setMenuOpen(false));
+    sidebar.querySelectorAll('a:not(.disabled)').forEach((link) => {
+      link.addEventListener('click', () => setMenuOpen(false));
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && document.body.classList.contains('menu-open')) {
+        setMenuOpen(false);
       }
-
-      const totals = { suhu: 0, asap: 0, udara: 0 };
-      const counts = { suhu: 0, asap: 0, udara: 0 };
-
-      sensors.forEach((sensor, index) => {
-        const card = document.createElement('article');
-        const top = document.createElement('div');
-        const group = document.createElement('div');
-        const avatar = document.createElement('span');
-        const groupTitle = document.createElement('div');
-        const name = document.createElement('strong');
-        const subtitle = document.createElement('small');
-        const state = document.createElement('span');
-        const readings = document.createElement('div');
-        const groupNumber = sensor.kelompok ?? (index + 1);
-
-        card.className = 'sensor-card';
-        card.style.animationDelay = `${Math.min(index, 5) * 55}ms`;
-        top.className = 'sensor-card-top';
-        group.className = 'group-name';
-        avatar.className = 'group-avatar';
-        avatar.textContent = `K${groupNumber}`;
-        groupTitle.append(name, subtitle);
-        name.textContent = `Kelompok ${groupNumber}`;
-        subtitle.textContent = 'Sensor aktif';
-        state.className = 'sensor-state';
-        state.textContent = 'Terhubung';
-        readings.className = 'readings';
-        readings.append(
-          makeReading('Suhu', sensor.suhu, '°C', 1),
-          makeReading('Asap', sensor.asap, '', 0),
-          makeReading('Udara', sensor.udara, '', 0)
-        );
-        group.append(avatar, groupTitle);
-        top.append(group, state);
-        card.append(top, readings);
-        sensorGrid.appendChild(card);
-
-        ['suhu', 'asap', 'udara'].forEach((key) => {
-          const value = Number(sensor[key]);
-          if (Number.isFinite(value)) {
-            totals[key] += value;
-            counts[key] += 1;
-          }
-        });
-      });
-
-      document.getElementById('average-temperature').innerHTML =
-        `${counts.suhu ? formatValue(totals.suhu / counts.suhu, 1) : '—'}<small>°C</small>`;
-      document.getElementById('average-smoke').innerHTML =
-        `${counts.asap ? formatValue(totals.asap / counts.asap, 0) : '—'}<small>sensor</small>`;
-      document.getElementById('average-air').innerHTML =
-        `${counts.udara ? formatValue(totals.udara / counts.udara, 0) : '—'}<small>sensor</small>`;
-    }
-
-    async function loadSensors() {
-      try {
-        const response = await fetch('/api/sensor', { headers: { Accept: 'application/json' } });
-        if (!response.ok) throw new Error(`Permintaan gagal (${response.status})`);
-        const sensors = await response.json();
-
-        renderSensors(sensors);
-        connectionStatus.classList.remove('is-error');
-        connectionStatus.classList.add('is-online');
-        connectionLabel.textContent = 'Terhubung';
-        lastUpdated.textContent = new Intl.DateTimeFormat('id-ID', {
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit'
-        }).format(new Date());
-      } catch (error) {
-        connectionStatus.classList.remove('is-online');
-        connectionStatus.classList.add('is-error');
-        connectionLabel.textContent = 'Koneksi terputus';
-        if (!sensorGrid.querySelector('.sensor-card')) {
-          const errorMessage = document.createElement('div');
-          errorMessage.className = 'error-state';
-          errorMessage.textContent = 'Data sensor belum dapat dimuat. Sistem akan mencoba kembali secara otomatis.';
-          sensorGrid.replaceChildren(errorMessage);
-        }
-        console.error('Gagal memuat data sensor:', error);
-      } finally {
-        sensorGrid.setAttribute('aria-busy', 'false');
-      }
-    }
-
-    loadSensors();
-    window.setInterval(loadSensors, 3000);
+    });
   </script>
 </body>
 </html>
