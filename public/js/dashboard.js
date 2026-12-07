@@ -8,10 +8,45 @@ const KELOMPOK_LIST = [
   'Balikpapan Kota 2'
 ];
 
+const metricOrder = ['suhu', 'kelembapan', 'asap', 'udara'];
+
 const metricRules = {
-  suhu: { label: 'Suhu', unit: '°C', scale: 45, color: '#d2453d', lowSafe: 18, highSafe: 30, lowWarning: 16, highWarning: 35 },
-  kelembapan: { label: 'Kelembapan', unit: '%', scale: 100, color: '#0b5c7a', safeMax: 85, warningMax: 95 },
-  asap: { label: 'Asap', unit: 'raw', scale: 200, color: '#c27f0a', safeMax: 80, warningMax: 140 }
+  suhu: {
+    label: 'Suhu',
+    unit: '°C',
+    scale: 45,
+    color: '#d2453d',
+    lowSafe: 18,
+    highSafe: 30,
+    lowWarning: 16,
+    highWarning: 35
+  },
+  kelembapan: {
+    label: 'Kelembapan',
+    unit: '%',
+    scale: 100,
+    color: '#0b5c7a',
+    lowSafe: 40,
+    highSafe: 80,
+    lowWarning: 30,
+    highWarning: 90
+  },
+  asap: {
+    label: 'Asap',
+    unit: 'raw',
+    scale: 500,
+    color: '#c27f0a',
+    safeMax: 100,
+    warningMax: 300
+  },
+  udara: {
+    label: 'Kualitas Udara',
+    unit: 'µg/m³',
+    scale: 500,
+    color: '#1f8a6b',
+    safeMax: 100,
+    warningMax: 300
+  }
 };
 
 const statusInfo = {
@@ -23,13 +58,13 @@ const statusInfo = {
 
 const pageSize = 25;
 
+const menuOpenButton = document.getElementById('menu-open');
+const menuCloseButton = document.getElementById('menu-close');
+const sidebar = document.getElementById('sidebar');
+const sidebarBackdrop = document.getElementById('sidebar-backdrop');
+
 const userBadge = document.getElementById('user-badge');
-const ownerPanel = document.getElementById('owner-panel');
-const addUserForm = document.getElementById('add-user-form');
-const ownerFeedback = document.getElementById('owner-feedback');
 const groupButtons = Array.from(document.querySelectorAll('#region-buttons .region-tab'));
-const selectAllGroupsBtn = document.getElementById('select-all-groups');
-const resetSingleGroupBtn = document.getElementById('reset-single-group');
 const selectedRegionEl = document.getElementById('selected-region');
 const ringSummaryGrid = document.getElementById('ring-summary-grid');
 const sensorGrid = document.getElementById('sensor-grid');
@@ -39,6 +74,7 @@ const connectionDot = document.querySelector('.connection-dot');
 const connectionLabel = document.getElementById('connection-label');
 const lastUpdated = document.getElementById('last-updated');
 const downloadLink = document.getElementById('download-link');
+const chartWrap = document.getElementById('chart-wrap');
 const chartCanvas = document.getElementById('history-chart');
 const chartEmpty = document.getElementById('chart-empty');
 const chartLegend = document.getElementById('chart-legend');
@@ -48,25 +84,73 @@ const previousPageButton = document.getElementById('previous-page');
 const nextPageButton = document.getElementById('next-page');
 const logoutButton = document.getElementById('logout-button');
 
-let selectedGroups = [KELOMPOK_LIST[0]];
+let activeSelection = 'ALL'; // 'ALL' atau salah satu nama kelompok di KELOMPOK_LIST
 let latestSensors = [];
 let historyRecords = [];
 let historyPage = 0;
 let requestVersion = 0;
 let lastHistoryReload = 0;
 
+function setMenuOpen(isOpen) {
+  if (!menuOpenButton || !menuCloseButton || !sidebar || !sidebarBackdrop) return;
+  document.body.classList.toggle('menu-open', isOpen);
+  menuOpenButton.setAttribute('aria-expanded', String(isOpen));
+  sidebar.setAttribute('aria-hidden', String(!isOpen));
+  sidebar.inert = !isOpen;
+  if (isOpen) menuCloseButton.focus();
+  else menuOpenButton.focus();
+}
+
+if (menuOpenButton && menuCloseButton && sidebar && sidebarBackdrop) {
+  menuOpenButton.addEventListener('click', () => setMenuOpen(true));
+  menuCloseButton.addEventListener('click', () => setMenuOpen(false));
+  sidebarBackdrop.addEventListener('click', () => setMenuOpen(false));
+  sidebar.querySelectorAll('a').forEach((link) => {
+    link.addEventListener('click', () => setMenuOpen(false));
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && document.body.classList.contains('menu-open')) {
+      setMenuOpen(false);
+    }
+  });
+}
+
+function toFiniteNumber(value) {
+  if (value === null || value === undefined || String(value).trim() === '') return null;
+  const cleaned = String(value).replace(',', '.').trim();
+  const num = Number(cleaned);
+  return Number.isFinite(num) ? num : null;
+}
+
 function formatValue(value, digits = 1) {
-  if (value === null || value === undefined || String(value).trim() === '') return '—';
-  const number = Number(value);
-  return Number.isFinite(number)
-    ? number.toLocaleString('id-ID', { maximumFractionDigits: digits })
-    : '—';
+  const num = toFiniteNumber(value);
+  if (num === null) return '—';
+  return num.toLocaleString('id-ID', {
+    minimumFractionDigits: digits > 0 && Math.abs(num % 1) > 0 ? Math.min(digits, 1) : 0,
+    maximumFractionDigits: digits
+  });
+}
+
+function parseSqlDate(value) {
+  if (!value) return null;
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : value;
+  }
+  const str = String(value).trim();
+  if (!str) return null;
+  const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/.test(str)
+    ? str.replace(' ', 'T')
+    : str;
+  const parsed = new Date(normalized);
+  if (!Number.isNaN(parsed.getTime())) return parsed;
+
+  const fallback = new Date(str);
+  return Number.isNaN(fallback.getTime()) ? null : fallback;
 }
 
 function formatDate(value) {
-  if (!value) return 'Waktu tidak tersedia';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return String(value);
+  const date = parseSqlDate(value);
+  if (!date) return value ? String(value) : 'Waktu tidak tersedia';
   return new Intl.DateTimeFormat('id-ID', {
     day: '2-digit',
     month: 'short',
@@ -78,12 +162,11 @@ function formatDate(value) {
 }
 
 function classifyMetric(metric, rawValue) {
-  if (rawValue === null || rawValue === undefined || String(rawValue).trim() === '') return 'neutral';
-  const value = Number(rawValue);
-  if (!Number.isFinite(value)) return 'neutral';
+  const value = toFiniteNumber(rawValue);
+  if (value === null) return 'neutral';
 
-  if (metric === 'suhu') {
-    const rule = metricRules.suhu;
+  if (metric === 'suhu' || metric === 'kelembapan') {
+    const rule = metricRules[metric];
     if (value >= rule.lowSafe && value <= rule.highSafe) return 'safe';
     if (value >= rule.lowWarning && value <= rule.highWarning) return 'warning';
     return 'danger';
@@ -95,11 +178,14 @@ function classifyMetric(metric, rawValue) {
   return 'danger';
 }
 
-function getOverallStatus(sensor) {
-  const metricStatuses = Object.keys(metricRules).map((metric) => classifyMetric(metric, sensor[metric]));
-  if (metricStatuses.some((status) => status === 'neutral')) return 'neutral';
-  return metricStatuses.reduce((worst, status) =>
-    statusInfo[status].priority > statusInfo[worst].priority ? status : worst, 'safe');
+function getOverallStatus(record) {
+  const statuses = metricOrder.map((metric) => classifyMetric(metric, record[metric]));
+  const knownStatuses = statuses.filter((s) => s !== 'neutral');
+  if (!knownStatuses.length) return 'neutral';
+  return knownStatuses.reduce(
+    (worst, st) => (statusInfo[st].priority > statusInfo[worst].priority ? st : worst),
+    'safe'
+  );
 }
 
 function makeElement(tag, className, text) {
@@ -115,8 +201,8 @@ function createStatusPill(status) {
 
 function computePercent(metric, value) {
   const rule = metricRules[metric];
-  const numeric = Number(value);
-  if (!Number.isFinite(numeric)) return 0;
+  const numeric = toFiniteNumber(value);
+  if (numeric === null) return 0;
   return Math.max(0, Math.min(100, (numeric / rule.scale) * 100));
 }
 
@@ -127,17 +213,21 @@ function createGauge(metric, value) {
   const gauge = makeElement('div', 'gauge');
   const ring = makeElement('div', 'gauge-ring');
   const inner = makeElement('div', 'gauge-inner');
-  const shownValue = makeElement('span', 'gauge-value', `${Math.round(percent)}%`);
-  const subRaw = makeElement('span', 'gauge-sub', `${formatValue(value, metric === 'suhu' ? 1 : 0)} ${rule.unit}`);
+  const pctText = makeElement('span', 'gauge-value', `${Math.round(percent)}%`);
+  const rawText = makeElement(
+    'span',
+    'gauge-sub',
+    toFiniteNumber(value) === null ? '—' : `${formatValue(value, metric === 'suhu' || metric === 'kelembapan' ? 1 : 0)} ${rule.unit}`
+  );
   const label = makeElement('span', 'gauge-label', rule.label);
   const statusLabel = makeElement('span', `gauge-status ${status}`, statusInfo[status].label);
 
   ring.style.setProperty('--progress', `${percent}%`);
   ring.style.setProperty('--gauge-color', statusInfo[status].color);
   ring.setAttribute('role', 'img');
-  ring.setAttribute('aria-label', `${rule.label}: ${Math.round(percent)}% (${subRaw.textContent}), status ${statusInfo[status].label}`);
+  ring.setAttribute('aria-label', `${rule.label}: ${Math.round(percent)}%, status ${statusInfo[status].label}`);
 
-  inner.append(shownValue, subRaw);
+  inner.append(pctText, rawText);
   ring.appendChild(inner);
   gauge.append(ring, label, statusLabel);
   return gauge;
@@ -146,11 +236,11 @@ function createGauge(metric, value) {
 function renderRingSummary(sensors) {
   ringSummaryGrid.replaceChildren();
 
-  ['suhu', 'kelembapan', 'asap'].forEach((metric) => {
+  metricOrder.forEach((metric) => {
     const rule = metricRules[metric];
     const validVals = sensors
-      .map((item) => Number(item[metric]))
-      .filter((num) => Number.isFinite(num));
+      .map((item) => toFiniteNumber(item[metric]))
+      .filter((num) => num !== null);
 
     const avgRaw = validVals.length
       ? validVals.reduce((acc, cur) => acc + cur, 0) / validVals.length
@@ -163,7 +253,11 @@ function renderRingSummary(sensors) {
     const ring = makeElement('div', 'gauge-ring large');
     const inner = makeElement('div', 'gauge-inner large');
     const pctText = makeElement('span', 'gauge-value large', `${Math.round(pct)}%`);
-    const rawText = makeElement('span', 'gauge-sub', avgRaw === null ? '—' : `${formatValue(avgRaw, 1)} ${rule.unit}`);
+    const rawText = makeElement(
+      'span',
+      'gauge-sub',
+      avgRaw === null ? '—' : `${formatValue(avgRaw, metric === 'suhu' || metric === 'kelembapan' ? 1 : 0)} ${rule.unit}`
+    );
     const title = makeElement('div', 'ring-summary-title', `Rata-rata ${rule.label}`);
     const statusPill = createStatusPill(status);
 
@@ -198,10 +292,11 @@ function renderSensors(sensors) {
   renderCounts(sensors);
 
   if (!sensors.length) {
+    const label = activeSelection === 'ALL' ? 'Semua Kelompok' : activeSelection;
     sensorGrid.appendChild(makeElement(
       'div',
       'empty-state',
-      `Belum ada data untuk ${selectedGroups.join(', ')}.`
+      `Belum ada data sensor untuk ${label}.`
     ));
     return;
   }
@@ -210,30 +305,30 @@ function renderSensors(sensors) {
     const card = makeElement('article', 'sensor-card');
     const header = makeElement('div', 'sensor-card-header');
     const details = makeElement('div');
-    const name = makeElement('div', 'sensor-id', `${sensor.wilayah} · ${sensor.sensor_id || 'Sensor'}`);
+    const name = makeElement('div', 'sensor-id', `${sensor.wilayah || 'Wilayah'} · ${sensor.sensor_id || 'Sensor'}`);
     const date = makeElement('div', 'sensor-time', `Terakhir dibaca ${formatDate(sensor.waktu)}`);
     const status = getOverallStatus(sensor);
     const gauges = makeElement('div', 'gauge-grid');
 
     details.append(name, date);
     header.append(details, createStatusPill(status));
-    ['suhu', 'kelembapan', 'asap'].forEach((metric) => gauges.appendChild(createGauge(metric, sensor[metric])));
+    metricOrder.forEach((metric) => gauges.appendChild(createGauge(metric, sensor[metric])));
     card.append(header, gauges);
     sensorGrid.appendChild(card);
   });
 }
 
 function buildTrendSeries(records, mode) {
-  const metricsToPlot = mode === 'all' ? ['suhu', 'kelembapan', 'asap'] : [mode];
+  const metricsToPlot = mode === 'all' ? metricOrder : [mode];
 
   return metricsToPlot.map((metric) => {
     const rule = metricRules[metric];
     const points = records
       .map((record) => ({
-        date: new Date(record.waktu),
-        value: Number(record[metric])
+        date: parseSqlDate(record.waktu),
+        value: toFiniteNumber(record[metric])
       }))
-      .filter((pt) => Number.isFinite(pt.value) && !Number.isNaN(pt.date.getTime()))
+      .filter((pt) => pt.date !== null && pt.value !== null)
       .sort((a, b) => a.date - b.date);
 
     return {
@@ -246,13 +341,17 @@ function buildTrendSeries(records, mode) {
 }
 
 function renderChart() {
+  if (!chartCanvas || !chartWrap) return;
+
   const mode = chartMetric.value;
   const seriesList = buildTrendSeries(historyRecords, mode).filter((item) => item.points.length > 0);
   const context = chartCanvas.getContext('2d');
-  const bounds = chartCanvas.getBoundingClientRect();
-  const ratio = window.devicePixelRatio || 1;
-  const width = Math.max(bounds.width, 300);
-  const height = Math.max(bounds.height, 220);
+  if (!context) return;
+
+  const rect = chartWrap.getBoundingClientRect();
+  const width = Math.max(Math.floor(rect.width || chartWrap.clientWidth || 600), 300);
+  const height = Math.max(Math.floor(rect.height || chartWrap.clientHeight || 280), 220);
+  const ratio = Math.min(window.devicePixelRatio || 1, 2);
 
   chartCanvas.width = Math.round(width * ratio);
   chartCanvas.height = Math.round(height * ratio);
@@ -271,11 +370,18 @@ function renderChart() {
     minVal = Math.min(minVal, pt.value);
     maxVal = Math.max(maxVal, pt.value);
   }));
+
+  if (!Number.isFinite(minVal) || !Number.isFinite(maxVal)) {
+    chartEmpty.hidden = false;
+    chartCanvas.style.display = 'none';
+    return;
+  }
+
   if (minVal === maxVal) {
     minVal -= 1;
     maxVal += 1;
   }
-  const padVal = (maxVal - minVal) * 0.12;
+  const padVal = Math.max((maxVal - minVal) * 0.12, 0.5);
   minVal -= padVal;
   maxVal += padVal;
 
@@ -283,23 +389,24 @@ function renderChart() {
   let firstTime = Math.min(...allTimes);
   let lastTime = Math.max(...allTimes);
   if (firstTime === lastTime) {
-    firstTime -= 30000;
-    lastTime += 30000;
+    firstTime -= 60000;
+    lastTime += 60000;
   }
 
-  const margin = { top: 14, right: 16, bottom: 38, left: 48 };
-  const plotWidth = width - margin.left - margin.right;
-  const plotHeight = height - margin.top - margin.bottom;
+  const margin = { top: 14, right: 18, bottom: 38, left: 52 };
+  const plotWidth = Math.max(width - margin.left - margin.right, 100);
+  const plotHeight = Math.max(height - margin.top - margin.bottom, 100);
 
   const xPos = (date) => margin.left + ((date.getTime() - firstTime) / (lastTime - firstTime)) * plotWidth;
   const yPos = (val) => margin.top + ((maxVal - val) / (maxVal - minVal)) * plotHeight;
 
-  context.font = '11px system-ui, sans-serif';
+  context.font = '11px system-ui, -apple-system, sans-serif';
   context.textBaseline = 'middle';
   for (let i = 0; i <= 4; i += 1) {
     const val = minVal + ((maxVal - minVal) * i) / 4;
     const y = margin.top + (plotHeight * i) / 4;
     context.strokeStyle = '#e4ecf0';
+    context.lineWidth = 1;
     context.beginPath();
     context.moveTo(margin.left, y);
     context.lineTo(width - margin.right, y);
@@ -307,13 +414,16 @@ function renderChart() {
 
     context.fillStyle = '#5d7280';
     context.textAlign = 'right';
-    context.fillText(formatValue(val, 0), margin.left - 8, y);
+    context.fillText(formatValue(val, 1), margin.left - 8, y);
   }
 
   seriesList.forEach((series) => {
     context.strokeStyle = series.color;
+    context.fillStyle = series.color;
     context.lineWidth = 2.2;
     context.lineJoin = 'round';
+    context.lineCap = 'round';
+
     context.beginPath();
     series.points.forEach((pt, idx) => {
       const x = xPos(pt.date);
@@ -322,6 +432,12 @@ function renderChart() {
       else context.lineTo(x, y);
     });
     context.stroke();
+
+    series.points.forEach((pt) => {
+      context.beginPath();
+      context.arc(xPos(pt.date), yPos(pt.value), 3.2, 0, Math.PI * 2);
+      context.fill();
+    });
 
     const legend = makeElement('span', 'legend-item');
     const swatch = makeElement('span', 'legend-swatch');
@@ -337,11 +453,10 @@ function renderChart() {
   for (let t = 0; t < ticks; t += 1) {
     const time = firstTime + ((lastTime - firstTime) * t) / (ticks - 1);
     const d = new Date(time);
-    context.fillText(
-      new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' }).format(d),
-      xPos(d),
-      height - margin.bottom + 12
-    );
+    const labelStr = (lastTime - firstTime) > 24 * 60 * 60 * 1000
+      ? new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short' }).format(d)
+      : new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' }).format(d);
+    context.fillText(labelStr, xPos(d), height - margin.bottom + 12);
   }
 }
 
@@ -363,9 +478,10 @@ function renderHistory() {
   historyBody.replaceChildren();
 
   if (!pageRecords.length) {
+    const label = activeSelection === 'ALL' ? 'Semua Kelompok' : activeSelection;
     const row = makeElement('tr');
-    const cell = makeElement('td', 'table-empty', `Belum ada riwayat untuk ${selectedGroups.join(', ')}.`);
-    cell.colSpan = 7;
+    const cell = makeElement('td', 'table-empty', `Belum ada riwayat untuk ${label}.`);
+    cell.colSpan = 8;
     row.appendChild(cell);
     historyBody.appendChild(row);
     return;
@@ -376,9 +492,10 @@ function renderHistory() {
     appendCell(row, formatDate(record.waktu));
     appendCell(row, record.wilayah || '—');
     appendCell(row, record.sensor_id || '—');
-    appendCell(row, `${formatValue(record.suhu, 1)} °C`);
-    appendCell(row, `${formatValue(record.kelembapan, 1)} %`);
-    appendCell(row, `${formatValue(record.asap, 1)} raw`);
+    appendCell(row, toFiniteNumber(record.suhu) === null ? '—' : `${formatValue(record.suhu, 1)} °C`);
+    appendCell(row, toFiniteNumber(record.kelembapan) === null ? '—' : `${formatValue(record.kelembapan, 1)} %`);
+    appendCell(row, toFiniteNumber(record.asap) === null ? '—' : `${formatValue(record.asap, 1)} raw`);
+    appendCell(row, toFiniteNumber(record.udara) === null ? '—' : `${formatValue(record.udara, 1)} µg/m³`);
 
     const statusCell = makeElement('td');
     const overallStatus = getOverallStatus(record);
@@ -407,19 +524,26 @@ function setConnection(isConnected) {
   connectionLabel.textContent = isConnected ? 'Terhubung' : 'Koneksi terputus';
 }
 
-function syncGroupButtons() {
-  groupButtons.forEach((btn) => {
-    const active = selectedGroups.includes(btn.dataset.kelompok);
-    btn.classList.toggle('is-selected', active);
-    btn.setAttribute('aria-pressed', String(active));
-  });
-  selectedRegionEl.textContent = selectedGroups.length === KELOMPOK_LIST.length
-    ? 'Semua Kelompok Wilayah'
-    : selectedGroups.join(', ');
-  downloadLink.href = `/api/download?kelompok=${encodeURIComponent(selectedGroups.join(','))}`;
+function getQueryParam() {
+  if (activeSelection === 'ALL') {
+    return `kelompok=${encodeURIComponent(KELOMPOK_LIST.join(','))}`;
+  }
+  return `kelompok=${encodeURIComponent(activeSelection)}`;
 }
 
-async function loadSelectedGroups() {
+function syncGroupButtons() {
+  groupButtons.forEach((btn) => {
+    const isSelected = btn.dataset.kelompok === activeSelection;
+    btn.classList.toggle('is-selected', isSelected);
+    btn.setAttribute('aria-pressed', String(isSelected));
+  });
+  selectedRegionEl.textContent = activeSelection === 'ALL'
+    ? 'Semua Kelompok'
+    : activeSelection;
+  downloadLink.href = `/api/download?${getQueryParam()}`;
+}
+
+async function loadSelection() {
   syncGroupButtons();
   historyPage = 0;
   requestVersion += 1;
@@ -431,18 +555,18 @@ async function loadSelectedGroups() {
   historyBody.replaceChildren();
 
   try {
-    const encoded = encodeURIComponent(selectedGroups.join(','));
+    const query = getQueryParam();
     const [sensors, records] = await Promise.all([
-      fetchJson(`/api/sensor?kelompok=${encoded}`),
-      fetchJson(`/api/history?kelompok=${encoded}`)
+      fetchJson(`/api/sensor?${query}`),
+      fetchJson(`/api/history?${query}`)
     ]);
     if (currentRequest !== requestVersion) return;
 
-    latestSensors = sensors;
-    historyRecords = records;
+    latestSensors = Array.isArray(sensors) ? sensors : [];
+    historyRecords = Array.isArray(records) ? records : [];
     renderSensors(latestSensors);
     renderHistory();
-    renderChart();
+    requestAnimationFrame(() => renderChart());
     lastHistoryReload = Date.now();
     setConnection(true);
     lastUpdated.textContent = new Intl.DateTimeFormat('id-ID', {
@@ -455,6 +579,7 @@ async function loadSelectedGroups() {
     sensorGrid.setAttribute('aria-busy', 'false');
     sensorGrid.replaceChildren(makeElement('div', 'empty-state', 'Data belum dapat dimuat. Periksa koneksi dan database.'));
     historyBody.replaceChildren();
+    renderChart();
     dashboardError.textContent = error.message || 'Terjadi kesalahan saat memuat dashboard.';
     dashboardError.hidden = false;
     setConnection(false);
@@ -465,10 +590,10 @@ async function refreshLatest() {
   if (document.hidden) return;
   const currentRequest = requestVersion;
   try {
-    const encoded = encodeURIComponent(selectedGroups.join(','));
-    const sensors = await fetchJson(`/api/sensor?kelompok=${encoded}`);
+    const query = getQueryParam();
+    const sensors = await fetchJson(`/api/sensor?${query}`);
     if (currentRequest !== requestVersion) return;
-    latestSensors = sensors;
+    latestSensors = Array.isArray(sensors) ? sensors : [];
     renderSensors(latestSensors);
     setConnection(true);
     lastUpdated.textContent = new Intl.DateTimeFormat('id-ID', {
@@ -478,10 +603,11 @@ async function refreshLatest() {
     }).format(new Date());
 
     if (Date.now() - lastHistoryReload >= 60000) {
-      historyRecords = await fetchJson(`/api/history?kelompok=${encoded}`);
+      const records = await fetchJson(`/api/history?${query}`);
       if (currentRequest !== requestVersion) return;
+      historyRecords = Array.isArray(records) ? records : [];
       renderHistory();
-      renderChart();
+      requestAnimationFrame(() => renderChart());
       lastHistoryReload = Date.now();
     }
   } catch (error) {
@@ -493,70 +619,22 @@ async function refreshLatest() {
 async function loadSessionInfo() {
   try {
     const session = await fetchJson('/api/session');
-    userBadge.textContent = `${session.nama} (${session.role})`;
-    if (session.role === 'owner' && ownerPanel) {
-      ownerPanel.hidden = false;
+    if (userBadge && session && session.nama) {
+      userBadge.textContent = session.nama;
     }
   } catch (error) {
     // Redirect ditangani fetchJson
   }
 }
 
-if (addUserForm) {
-  addUserForm.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    ownerFeedback.hidden = true;
-
-    const nama = document.getElementById('new-user-name').value.trim();
-    const password = document.getElementById('new-user-password').value;
-    const role = document.getElementById('new-user-role').value;
-
-    try {
-      const response = await fetch('/api/users', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ nama, password, role })
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Gagal menambahkan akun.');
-
-      ownerFeedback.textContent = `Akun "${result.nama}" (${result.role}) berhasil ditambahkan.`;
-      ownerFeedback.className = 'owner-feedback success';
-      ownerFeedback.hidden = false;
-      addUserForm.reset();
-    } catch (error) {
-      ownerFeedback.textContent = error.message || 'Terjadi kesalahan saat membuat akun.';
-      ownerFeedback.className = 'owner-feedback error';
-      ownerFeedback.hidden = false;
-    }
-  });
-}
-
 groupButtons.forEach((btn) => {
   btn.addEventListener('click', () => {
-    const target = btn.dataset.kelompok;
-    if (selectedGroups.includes(target)) {
-      if (selectedGroups.length > 1) {
-        selectedGroups = selectedGroups.filter((g) => g !== target);
-      }
-    } else {
-      selectedGroups = [...selectedGroups, target];
-    }
-    loadSelectedGroups();
+    activeSelection = btn.dataset.kelompok;
+    loadSelection();
   });
 });
 
-selectAllGroupsBtn.addEventListener('click', () => {
-  selectedGroups = [...KELOMPOK_LIST];
-  loadSelectedGroups();
-});
-
-resetSingleGroupBtn.addEventListener('click', () => {
-  selectedGroups = [selectedGroups[0] || KELOMPOK_LIST[0]];
-  loadSelectedGroups();
-});
-
-chartMetric.addEventListener('change', renderChart);
+chartMetric.addEventListener('change', () => requestAnimationFrame(() => renderChart()));
 
 previousPageButton.addEventListener('click', () => {
   if (historyPage > 0) {
@@ -572,7 +650,12 @@ nextPageButton.addEventListener('click', () => {
   }
 });
 
-window.addEventListener('resize', renderChart);
+window.addEventListener('resize', () => requestAnimationFrame(() => renderChart()));
+
+if (typeof ResizeObserver !== 'undefined' && chartWrap) {
+  const ro = new ResizeObserver(() => requestAnimationFrame(() => renderChart()));
+  ro.observe(chartWrap);
+}
 
 logoutButton.addEventListener('click', async () => {
   logoutButton.disabled = true;
@@ -588,5 +671,5 @@ logoutButton.addEventListener('click', async () => {
 });
 
 loadSessionInfo();
-loadSelectedGroups();
+loadSelection();
 window.setInterval(refreshLatest, 10000);
