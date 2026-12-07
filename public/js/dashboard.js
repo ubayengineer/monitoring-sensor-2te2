@@ -406,13 +406,23 @@ function renderChart() {
     lastTime += 60000;
   }
 
+  const sameTimestamp = firstTime === lastTime;
+  if (sameTimestamp) {
+    firstTime -= 60000;
+    lastTime += 60000;
+  }
+
   const margin = { top: 16, right: 20, bottom: 38, left: 54 };
   const plotWidth = Math.max(width - margin.left - margin.right, 100);
   const plotHeight = Math.max(height - margin.top - margin.bottom, 100);
 
-  const xPos = (date) => margin.left + ((date.getTime() - firstTime) / (lastTime - firstTime)) * plotWidth;
+  const xPos = (date, index = 0, total = 1) => {
+    if (sameTimestamp && total > 1) {
+      return margin.left + (index / (total - 1)) * plotWidth;
+    }
+    return margin.left + ((date.getTime() - firstTime) / (lastTime - firstTime)) * plotWidth;
+  };
   const yPos = (val) => margin.top + ((maxVal - val) / (maxVal - minVal)) * plotHeight;
-
   context.font = '11px system-ui, -apple-system, sans-serif';
   context.textBaseline = 'middle';
   for (let i = 0; i <= 4; i += 1) {
