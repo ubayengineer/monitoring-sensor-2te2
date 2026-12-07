@@ -14,49 +14,46 @@
 <body>
   <div class="dashboard-shell">
     <header class="dashboard-header">
-      <a class="brand" href="/" aria-label="Sensorly, beranda">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 3v3m0 12v3M5.64 5.64l2.12 2.12m8.48 8.48 2.12 2.12M3 12h3m12 0h3M5.64 18.36l2.12-2.12m8.48-8.48 2.12-2.12"/>
-            <circle cx="12" cy="12" r="4"/>
-            <circle cx="12" cy="12" r="1" fill="currentColor"/>
-          </svg>
-        </span>
-        Sensorly
-      </a>
-      <div class="header-right">
-        <span class="user-badge" id="user-badge">Akun</span>
-        <a class="home-link" href="/">Beranda</a>
-        <button class="logout-button" id="logout-button" type="button">Keluar</button>
-        <button class="menu-toggle" id="menu-open" type="button" aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-            <path d="M4 7h16M4 12h16M4 17h16"/>
-          </svg>
-        </button>
+      <div class="topbar-inner">
+        <a class="brand" href="/" aria-label="Sensorly, beranda">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v3m0 12v3M5.64 5.64l2.12 2.12m8.48 8.48 2.12 2.12M3 12h3m12 0h3M5.64 18.36l2.12-2.12m8.48-8.48 2.12-2.12"/>
+              <circle cx="12" cy="12" r="4"/>
+              <circle cx="12" cy="12" r="1" fill="currentColor"/>
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span>Sensorly</span>
+            <small>Live Telemetry</small>
+          </span>
+        </a>
+
+        <div class="header-right">
+          <div class="live-chip">
+            <span class="connection-dot"></span>
+            <span id="connection-label">Menghubungkan...</span>
+            <span class="meta-separator">·</span>
+            <time id="last-updated">—</time>
+          </div>
+          <span class="user-badge" id="user-badge">Akun</span>
+          <a class="home-link" href="/">Beranda</a>
+          <button class="logout-button" id="logout-button" type="button">Keluar</button>
+          <button class="menu-toggle" id="menu-open" type="button" aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16"/>
+            </svg>
+          </button>
+        </div>
       </div>
     </header>
 
     <main>
-      <section class="dashboard-intro">
-        <div>
-          <p class="eyebrow">Pusat pemantauan</p>
-          <h1>Dashboard sensor</h1>
-          <p class="intro-copy">Pantau suhu, kelembapan, asap, dan kualitas udara per kelompok wilayah.</p>
-        </div>
-        <div class="intro-meta">
-          <span class="connection-dot"></span>
-          <span id="connection-label">Menghubungkan...</span>
-          <span class="meta-separator">·</span>
-          <span>Diperbarui <time id="last-updated">—</time></span>
-        </div>
+      <section class="dashboard-title-row">
+        <h1>Dashboard sensor</h1>
       </section>
 
-      <div class="threshold-notice" role="note">
-        <strong>Ambang status sementara.</strong>
-        Suhu aman 18–30°C, waspada 16–<18°C atau >30–35°C, selain itu bahaya. Kelembapan aman 40–80%, waspada 30–<40% atau >80–90%. Asap dan kualitas udara aman ≤100, waspada >100–300, bahaya >300.
-      </div>
-
-      <section aria-labelledby="regions-title">
+      <section class="area-selector-card" aria-labelledby="regions-title">
         <div class="section-heading">
           <div>
             <p class="section-kicker">Pilih area</p>
@@ -84,7 +81,7 @@
 
       <section id="region-panel">
         <div class="region-summary">
-          <div>
+          <div class="active-region-box">
             <p class="section-kicker">Pilihan aktif</p>
             <h2 id="selected-region">Semua Kelompok</h2>
           </div>
@@ -182,7 +179,7 @@
 
     <footer>
       <span>Sensorly · Sistem Monitoring Sensor Kelas</span>
-      <span>Ambang status belum dikalibrasi untuk penggunaan keselamatan.</span>
+      <span>Suhu · Kelembapan · Asap · Kualitas Udara</span>
     </footer>
   </div>
 
