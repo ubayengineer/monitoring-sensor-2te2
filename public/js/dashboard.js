@@ -364,9 +364,22 @@ function renderChart() {
   chartCanvas.style.display = hasData ? 'block' : 'none';
   if (!hasData) return;
 
+  const preparedSeries = seriesList.map((series) => {
+    const sorted = [...series.points].sort((a, b) => a.date.getTime() - b.date.getTime());
+    if (sorted.length === 1) {
+      const only = sorted[0];
+      const prevTime = new Date(only.date.getTime() - 5 * 60 * 1000);
+      return {
+        ...series,
+        points: [{ date: prevTime, value: only.value }, only]
+      };
+    }
+    return { ...series, points: sorted };
+  });
+
   let minVal = Infinity;
   let maxVal = -Infinity;
-  seriesList.forEach((s) => s.points.forEach((pt) => {
+  preparedSeries.forEach((s) => s.points.forEach((pt) => {
     minVal = Math.min(minVal, pt.value);
     maxVal = Math.max(maxVal, pt.value);
   }));
@@ -381,11 +394,11 @@ function renderChart() {
     minVal -= 1;
     maxVal += 1;
   }
-  const padVal = Math.max((maxVal - minVal) * 0.12, 0.5);
+  const padVal = Math.max((maxVal - minVal) * 0.14, 0.5);
   minVal -= padVal;
   maxVal += padVal;
 
-  const allTimes = seriesList.flatMap((s) => s.points.map((pt) => pt.date.getTime()));
+  const allTimes = preparedSeries.flatMap((s) => s.points.map((pt) => pt.date.getTime()));
   let firstTime = Math.min(...allTimes);
   let lastTime = Math.max(...allTimes);
   if (firstTime === lastTime) {
@@ -393,7 +406,7 @@ function renderChart() {
     lastTime += 60000;
   }
 
-  const margin = { top: 14, right: 18, bottom: 38, left: 52 };
+  const margin = { top: 16, right: 20, bottom: 38, left: 54 };
   const plotWidth = Math.max(width - margin.left - margin.right, 100);
   const plotHeight = Math.max(height - margin.top - margin.bottom, 100);
 
@@ -403,7 +416,7 @@ function renderChart() {
   context.font = '11px system-ui, -apple-system, sans-serif';
   context.textBaseline = 'middle';
   for (let i = 0; i <= 4; i += 1) {
-    const val = minVal + ((maxVal - minVal) * i) / 4;
+    const val = maxVal - ((maxVal - minVal) * i) / 4;
     const y = margin.top + (plotHeight * i) / 4;
     context.strokeStyle = '#e4ecf0';
     context.lineWidth = 1;
@@ -417,26 +430,70 @@ function renderChart() {
     context.fillText(formatValue(val, 1), margin.left - 8, y);
   }
 
-  seriesList.forEach((series) => {
+  const drawSmoothPath = (pts) => {
+    context.moveTo(xPos(pts[0].date), yPos(pts[0].value));
+    for (let i = 0; i < pts.length - 1; i += 1) {
+      const p0 = pts[i - 1] || pts[i];
+      const p1 = pts[i];
+      const p2 = pts[i + 1];
+      const p3 = pts[i + 2] || p2;
+
+      const x1 = xPos(p1.date);
+      const y1 = yPos(p1.value);
+      const x2 = xPos(p2.date);
+      const y2 = yPos(p2.value);
+
+      const cp1x = x1 + (xPos(p2.date) - xPos(p0.date)) / 6;
+      const cp1y = y1 + (yPos(p2.value) - yPos(p0.value)) / 6;
+      const cp2x = x2 - (xPos(p3.date) - xPos(p1.date)) / 6;
+      const cp2y = y2 - (yPos(p3.value) - yPos(p1.value)) / 6;
+
+      context.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, x2, y2);
+    }
+  };
+
+  preparedSeries.forEach((series) => {
+    const pts = series.points;
+
+    const grad = context.createLinearGradient(0, margin.top, 0, margin.top + plotHeight);
+    grad.addColorStop(0, `${series.color}26`);
+    grad.addColorStop(1, `${series.color}02`);
+
+    context.save();
+    context.beginPath();
+    drawSmoothPath(pts);
+    context.lineTo(xPos(pts[pts.length - 1].date), margin.top + plotHeight);
+    context.lineTo(xPos(pts[0].date), margin.top + plotHeight);
+    context.closePath();
+    context.fillStyle = grad;
+    context.fill();
+    context.restore();
+
     context.strokeStyle = series.color;
     context.fillStyle = series.color;
-    context.lineWidth = 2.2;
+    context.lineWidth = 2.5;
     context.lineJoin = 'round';
     context.lineCap = 'round';
-
     context.beginPath();
-    series.points.forEach((pt, idx) => {
-      const x = xPos(pt.date);
-      const y = yPos(pt.value);
-      if (idx === 0) context.moveTo(x, y);
-      else context.lineTo(x, y);
-    });
+    drawSmoothPath(pts);
     context.stroke();
 
-    series.points.forEach((pt) => {
+    pts.forEach((pt, idx) => {
+      const cx = xPos(pt.date);
+      const cy = yPos(pt.value);
+      const isLast = idx === pts.length - 1;
+
       context.beginPath();
-      context.arc(xPos(pt.date), yPos(pt.value), 3.2, 0, Math.PI * 2);
+      context.arc(cx, cy, isLast ? 4.2 : 3, 0, Math.PI * 2);
       context.fill();
+
+      if (isLast) {
+        context.strokeStyle = '#ffffff';
+        context.lineWidth = 1.6;
+        context.stroke();
+        context.strokeStyle = series.color;
+        context.lineWidth = 2.5;
+      }
     });
 
     const legend = makeElement('span', 'legend-item');
