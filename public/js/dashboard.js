@@ -13,13 +13,13 @@ const metricRules = {
 };
 
 const statusInfo = {
-  safe: { label: 'Aman', color: '#32875a', priority: 0 },
-  warning: { label: 'Waspada', color: '#bc8129', priority: 1 },
-  danger: { label: 'Bahaya', color: '#c64f47', priority: 2 },
-  neutral: { label: 'Data tidak lengkap', color: '#89958d', priority: -1 }
+  safe: { label: 'Aman', color: '#1f8a6b', priority: 0 },
+  warning: { label: 'Waspada', color: '#c27f0a', priority: 1 },
+  danger: { label: 'Bahaya', color: '#d2453d', priority: 2 },
+  neutral: { label: 'Data tidak lengkap', color: '#7b8e99', priority: -1 }
 };
 
-const chartColors = ['#237b54', '#547db5', '#c1842b', '#a25b9a', '#3195a0', '#ce6455'];
+const chartColors = ['#0b5c7a', '#f2b134', '#1f8a6b', '#7a5cc2', '#d2453d', '#3f9fbd'];
 const pageSize = 25;
 
 const regionTabs = Array.from(document.querySelectorAll('.region-tab'));
@@ -260,12 +260,12 @@ function renderChart() {
   for (let line = 0; line <= 4; line += 1) {
     const value = minimum + ((maximum - minimum) * line) / 4;
     const lineY = margin.top + (plotHeight * line) / 4;
-    context.strokeStyle = '#edf1ed';
+    context.strokeStyle = '#e4ecf0';
     context.beginPath();
     context.moveTo(margin.left, lineY);
     context.lineTo(width - margin.right, lineY);
     context.stroke();
-    context.fillStyle = '#8c978f';
+    context.fillStyle = '#5d7280';
     context.textAlign = 'right';
     context.fillText(formatValue(value, 1), margin.left - 8, lineY);
   }
@@ -301,7 +301,7 @@ function renderChart() {
   });
 
   const tickCount = 5;
-  context.fillStyle = '#8c978f';
+  context.fillStyle = '#5d7280';
   context.textAlign = 'center';
   context.textBaseline = 'top';
   for (let tick = 0; tick < tickCount; tick += 1) {
