@@ -25,6 +25,7 @@
         Sensorly
       </a>
       <div class="header-right">
+        <span class="user-badge" id="user-badge">Akun</span>
         <a class="home-link" href="/">Beranda</a>
         <button class="logout-button" id="logout-button" type="button">Keluar</button>
       </div>
@@ -35,7 +36,7 @@
         <div>
           <p class="eyebrow">Pusat pemantauan</p>
           <h1>Dashboard sensor</h1>
-          <p class="intro-copy">Pantau pembacaan terbaru, tren, dan riwayat sensor berdasarkan wilayah.</p>
+          <p class="intro-copy">Pantau ring persentase, grafik tren suhu, kelembapan, dan asap serta riwayat data per kelompok wilayah.</p>
         </div>
         <div class="intro-meta">
           <span class="connection-dot"></span>
@@ -47,14 +48,33 @@
 
       <div class="threshold-notice" role="note">
         <strong>Ambang status sementara.</strong>
-        Suhu aman 18–30°C, waspada 16–&lt;18°C atau &gt;30–35°C, selain itu bahaya. Asap dan udara (nilai mentah): ≤100 aman, &gt;100–300 waspada, &gt;300 bahaya; diasumsikan nilai lebih tinggi lebih berisiko. Ini contoh prototipe, bukan standar keselamatan.
+        Suhu aman 18–30°C, waspada 16–<18°C atau >30–35°C, selain itu bahaya. Kelembapan dan asap dinilai berdasarkan persentase skala pembacaan; ini data dummy awal sebelum data sensor asli masuk.
       </div>
+
+      <section class="owner-panel" id="owner-panel" aria-labelledby="owner-title" hidden>
+        <div class="section-heading compact">
+          <div>
+            <p class="section-kicker">Panel Owner</p>
+            <h2 id="owner-title">Tambah akun pengguna atau owner</h2>
+          </div>
+        </div>
+        <form class="owner-form" id="add-user-form">
+          <input id="new-user-name" name="nama" type="text" placeholder="Nama pengguna baru" required>
+          <input id="new-user-password" name="password" type="password" placeholder="Password (min. 4 karakter)" minlength="4" required>
+          <select id="new-user-role" name="role">
+            <option value="pengguna">Role: Pengguna</option>
+            <option value="owner">Role: Owner</option>
+          </select>
+          <button type="submit">Tambah Akun</button>
+        </form>
+        <p class="owner-feedback" id="owner-feedback" hidden></p>
+      </section>
 
       <section aria-labelledby="regions-title">
         <div class="section-heading">
           <div>
-            <p class="section-kicker">Pilih area</p>
-            <h2 id="regions-title">Wilayah pemantauan</h2>
+            <p class="section-kicker">Pilih kelompok</p>
+            <h2 id="regions-title">Kelompok wilayah Balikpapan</h2>
           </div>
           <a class="download-link" id="download-link" href="/api/download">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -63,30 +83,48 @@
             Unduh riwayat
           </a>
         </div>
-        <div class="region-tabs" id="region-tabs" role="tablist" aria-label="Pilih wilayah sensor">
-          <button class="region-tab" type="button" role="tab" id="tab-utara" aria-controls="region-panel" aria-selected="true" data-region="Balikpapan Utara">Balikpapan Utara</button>
-          <button class="region-tab" type="button" role="tab" id="tab-selatan" aria-controls="region-panel" aria-selected="false" data-region="Balikpapan Selatan" tabindex="-1">Balikpapan Selatan</button>
-          <button class="region-tab" type="button" role="tab" id="tab-kota" aria-controls="region-panel" aria-selected="false" data-region="Balikpapan Kota" tabindex="-1">Balikpapan Kota</button>
-          <button class="region-tab" type="button" role="tab" id="tab-tengah" aria-controls="region-panel" aria-selected="false" data-region="Balikpapan Tengah" tabindex="-1">Balikpapan Tengah</button>
-          <button class="region-tab" type="button" role="tab" id="tab-barat" aria-controls="region-panel" aria-selected="false" data-region="Balikpapan Barat" tabindex="-1">Balikpapan Barat</button>
+
+        <div class="region-tabs" id="region-buttons" role="group" aria-label="Pilih kelompok wilayah sensor">
+          <button class="region-tab is-selected" type="button" aria-pressed="true" data-kelompok="Balikpapan Utara 1">Balikpapan Utara 1</button>
+          <button class="region-tab" type="button" aria-pressed="false" data-kelompok="Balikpapan Utara 2">Balikpapan Utara 2</button>
+          <button class="region-tab" type="button" aria-pressed="false" data-kelompok="Balikpapan Selatan">Balikpapan Selatan</button>
+          <button class="region-tab" type="button" aria-pressed="false" data-kelompok="Balikpapan Tengah">Balikpapan Tengah</button>
+          <button class="region-tab" type="button" aria-pressed="false" data-kelompok="Balikpapan Barat">Balikpapan Barat</button>
+          <button class="region-tab" type="button" aria-pressed="false" data-kelompok="Balikpapan Kota 1">Balikpapan Kota 1</button>
+          <button class="region-tab" type="button" aria-pressed="false" data-kelompok="Balikpapan Kota 2">Balikpapan Kota 2</button>
+        </div>
+        <div class="filter-toolbar">
+          <button class="filter-action" id="select-all-groups" type="button">Pilih semua kelompok</button>
+          <button class="filter-action" id="reset-single-group" type="button">Satu kelompok saja</button>
         </div>
       </section>
 
-      <section id="region-panel" role="tabpanel" aria-labelledby="tab-utara">
+      <section id="region-panel">
         <div class="region-summary">
           <div>
-            <p class="section-kicker">Wilayah terpilih</p>
-            <h2 id="selected-region">Balikpapan Utara</h2>
+            <p class="section-kicker">Kelompok aktif</p>
+            <h2 id="selected-region">Balikpapan Utara 1</h2>
           </div>
           <div class="status-counts" id="status-counts" aria-live="polite"></div>
         </div>
 
         <div class="dashboard-error" id="dashboard-error" role="alert" hidden></div>
+
+        <section class="sensor-section" aria-labelledby="ring-title">
+          <div class="section-heading compact">
+            <div>
+              <p class="section-kicker">Ring persentase</p>
+              <h2 id="ring-title">Persentase suhu, kelembapan & asap</h2>
+            </div>
+          </div>
+          <div class="ring-summary-grid" id="ring-summary-grid" aria-live="polite"></div>
+        </section>
+
         <section class="sensor-section" aria-labelledby="sensor-title">
           <div class="section-heading compact">
             <div>
               <p class="section-kicker">Pembacaan terkini</p>
-              <h2 id="sensor-title">Parameter sensor</h2>
+              <h2 id="sensor-title">Detail sensor per kelompok</h2>
             </div>
           </div>
           <div class="sensor-grid" id="sensor-grid" aria-live="polite" aria-busy="true">
@@ -98,22 +136,23 @@
           <div class="section-heading compact chart-heading">
             <div>
               <p class="section-kicker">Perkembangan data</p>
-              <h2 id="chart-title">Grafik sensor</h2>
+              <h2 id="chart-title">Grafik tren suhu, kelembapan & asap</h2>
             </div>
-            <label class="metric-select-label" for="chart-metric">Parameter
+            <label class="metric-select-label" for="chart-metric">Tampilan
               <select id="chart-metric">
+                <option value="all">Semua (Suhu, Kelembapan, Asap)</option>
                 <option value="suhu">Suhu</option>
+                <option value="kelembapan">Kelembapan</option>
                 <option value="asap">Asap</option>
-                <option value="udara">Udara</option>
               </select>
             </label>
           </div>
           <div class="chart-card">
             <div class="chart-legend" id="chart-legend"></div>
             <div class="chart-wrap">
-              <canvas id="history-chart" role="img" aria-label="Grafik riwayat pembacaan sensor"></canvas>
+              <canvas id="history-chart" role="img" aria-label="Grafik tren suhu, kelembapan, dan asap"></canvas>
             </div>
-            <p class="chart-empty" id="chart-empty" hidden>Belum ada riwayat sensor untuk wilayah ini.</p>
+            <p class="chart-empty" id="chart-empty" hidden>Belum ada riwayat sensor untuk kelompok terpilih.</p>
           </div>
         </section>
 
@@ -121,7 +160,7 @@
           <div class="section-heading compact">
             <div>
               <p class="section-kicker">Semua rekaman</p>
-              <h2 id="history-title">Riwayat sensor</h2>
+              <h2 id="history-title">Riwayat data sensor</h2>
             </div>
             <span class="record-count" id="record-count">0 rekaman</span>
           </div>
@@ -131,15 +170,16 @@
                 <thead>
                   <tr>
                     <th>Waktu</th>
+                    <th>Kelompok</th>
                     <th>Sensor</th>
                     <th>Suhu</th>
+                    <th>Kelembapan</th>
                     <th>Asap</th>
-                    <th>Udara</th>
                     <th>Status</th>
                   </tr>
                 </thead>
                 <tbody id="history-body">
-                  <tr><td class="table-empty" colspan="6">Memuat riwayat...</td></tr>
+                  <tr><td class="table-empty" colspan="7">Memuat riwayat...</td></tr>
                 </tbody>
               </table>
             </div>
@@ -157,7 +197,7 @@
 
     <footer>
       <span>Sensorly · Sistem Monitoring Sensor Kelas</span>
-      <span>Ambang status belum dikalibrasi untuk penggunaan keselamatan.</span>
+      <span>Data dummy awal · Siap dihubungkan ke data sensor asli.</span>
     </footer>
   </div>
 </body>
