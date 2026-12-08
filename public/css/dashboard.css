@@ -85,6 +85,17 @@ a { color: inherit; text-decoration: none; }
 }
 .brand-mark svg { width: 21px; height: 21px; }
 
+.brand-text { line-height: 1.08; }
+.brand-text small {
+  margin-top: 2px;
+  color: var(--primary);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
 .live-chip {
   display: inline-flex;
   align-items: center;
@@ -691,6 +702,7 @@ footer {
   .topbar-inner { min-height: 60px; padding: 8px 10px; }
   .brand { font-size: 17.5px; gap: 9px; }
   .brand-mark { width: 35px; height: 35px; }
+  .brand-text small { display: none; }
   .dashboard-title-row { margin: 18px 0 14px; }
   .area-selector-card { padding: 18px 16px; }
   .section-heading h2 { font-size: 20px; }
