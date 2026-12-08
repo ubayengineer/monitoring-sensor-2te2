@@ -3,109 +3,169 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#eff3f5">
-  <meta name="description" content="Kenali Sensorly, sistem monitoring sensor lingkungan kelas dan lokasi penempatannya.">
-  <title>Sensorly — Beranda</title>
+  <meta name="theme-color" content="#f7fafb">
+  <meta name="description" content="Sensor 2TE2 memantau suhu, kelembapan, dan kepekatan asap di ruang kelas, lengkap dengan lokasi penempatan sensor.">
+  <title>Sensor 2TE2 — Beranda</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a2433'/%3E%3Cpath d='M4 17h5l3-8 5 14 3-6h8' fill='none' stroke='%23f2b134' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-  <div class="page-shell">
-    <header class="topbar">
-      <a class="brand" href="/" aria-label="Sensorly, beranda">
-        <span class="brand-mark" aria-hidden="true">
+  <div class="stage">
+    <div class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="Sensor 2TE2, beranda">
+          <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 3v3m0 12v3M5.64 5.64l2.12 2.12m8.48 8.48 2.12 2.12M3 12h3m12 0h3M5.64 18.36l2.12-2.12m8.48-8.48 2.12-2.12"/>
             <circle cx="12" cy="12" r="4"/>
             <circle cx="12" cy="12" r="1" fill="currentColor"/>
           </svg>
-        </span>
-        Sensorly
-      </a>
-      <div class="header-actions">
-        <span class="home-label">Beranda</span>
-        <button class="menu-toggle" id="menu-open" type="button" aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-            <path d="M4 7h16M4 12h16M4 17h16"/>
-          </svg>
-        </button>
-      </div>
-    </header>
+          </span>
+          <span>Sensor <span class="brand-code">2TE2</span></span>
+        </a>
+        <div class="header-actions">
+          <span class="home-label">Beranda</span>
+          <button class="menu-toggle" id="menu-open" type="button" aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16"/>
+            </svg>
+          </button>
+        </div>
+      </header>
 
-    <main>
       <section class="hero" id="beranda" aria-labelledby="hero-title">
-        <div class="hero-content">
-          <div class="eyebrow"><span class="eyebrow-line"></span> Kenali Sensorly</div>
-          <h1 id="hero-title">Lingkungan kelas yang lebih terpantau.</h1>
-          <p>Sensorly membantu memantau suhu, kelembapan, dan asap di lingkungan kelas. Semua informasi sensor dirancang agar mudah dipahami dan dapat diakses dalam satu tempat.</p>
-        </div>
-      </section>
-
-      <section class="intro-section" id="tentang" aria-labelledby="about-title">
-        <div>
-          <p class="section-kicker">Tentang Sensorly</p>
-          <h2 id="about-title">Mengenal kondisi ruang belajar, lebih mudah.</h2>
-        </div>
-        <p class="intro-copy">Sensorly adalah halaman informasi untuk sistem pemantauan sensor kelas. Sensor yang ditempatkan di area pemantauan mengirimkan pembacaan untuk membantu mengenali kondisi lingkungan. Beranda ini menjadi titik awal untuk mengenal sistem dan melihat lokasi penempatan sensor.</p>
-      </section>
-
-      <section class="feature-grid" aria-label="Informasi yang dipantau">
-        <article class="feature-card">
-          <span class="feature-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M14 14.76V5a2 2 0 0 0-4 0v9.76a4 4 0 1 0 4 0Z"/><path d="M12 11v7"/>
-            </svg>
-          </span>
-          <h3>Suhu</h3>
-          <p>Pembacaan suhu dari sensor di area kelas.</p>
-        </article>
-        <article class="feature-card">
-          <span class="feature-icon amber" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 3c1.4 2.2.5 3.8-.4 5.1-1 1.3-1.6 2.3-.9 3.6.4.7 1.1 1.1 1.9 1.1 1.4 0 2.4-1.2 2.2-2.6 2.2 1.7 3.2 3.5 3.2 5.7a6 6 0 0 1-12 0c0-2.4 1.2-4.5 3.3-6.4C9.2 7.3 10.1 5 12 3Z"/>
-            </svg>
-          </span>
-          <h3>Asap</h3>
-          <p>Pemantauan pembacaan sensor asap di ruang kelas.</p>
-        </article>
-        <article class="feature-card">
-          <span class="feature-icon blue" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M3 8h12a2.5 2.5 0 1 0-2.5-2.5M2 12h17a2.5 2.5 0 1 1-2.5 2.5M4 16h8a2.5 2.5 0 1 1-2.5 2.5"/>
-            </svg>
-          </span>
-          <h3>Kelembapan</h3>
-          <p>Data kelembapan dan kondisi udara ditampilkan sebagai informasi pemantauan.</p>
-        </article>
-      </section>
-
-      <section class="map-section" id="lokasi-sensor" aria-labelledby="map-title">
-        <div class="section-heading">
-          <div>
-            <p class="section-kicker">Lokasi perangkat</p>
-            <h2 id="map-title">Peta penempatan sensor</h2>
+        <div class="hero-copy">
+          <p class="tag"><span class="tag-dot"></span>Kelas 2TE2 · Monitoring sensor</p>
+          <h1 id="hero-title">Kondisi ruang kelas, <em>terbaca</em> dari sensor.</h1>
+          <p class="lead">Sensor 2TE2 menampilkan suhu, kelembapan, dan kepekatan asap dari ruang kelas dalam satu dashboard, lengkap dengan grafik tren dan riwayat data.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="/dashboard">Buka dashboard <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+            <a class="btn btn-ghost" href="#lokasi-sensor">Lihat lokasi sensor</a>
           </div>
         </div>
-        <div class="map-card">
-          <div class="map-canvas">
-            <iframe
-              title="Peta OpenStreetMap lokasi sensor di Balikpapan"
-              src="https://www.openstreetmap.org/export/embed.html?bbox=116.8029%2C-1.2879%2C116.9029%2C-1.1879&layer=mapnik&marker=-1.2379%2C116.8529"
-              loading="lazy"
-              referrerpolicy="no-referrer">
-            </iframe>
+
+        <div class="panel" role="img" aria-label="Ilustrasi tiga kanal sensor: suhu, kelembapan, dan kepekatan asap">
+          <div class="panel-bar">
+            <span class="panel-dots"><i></i><i></i><i></i></span>
+            <span class="panel-title">Kanal sensor</span>
+            <span class="panel-proto">MQTT</span>
           </div>
+        <div class="channel ch1" style="--c:#f2b134">
+          <div class="channel-meta"><span class="channel-id">CH1</span><span class="channel-name">Suhu</span><span class="channel-unit">°C</span></div>
+          <svg class="trace" viewBox="0 0 320 64" preserveAspectRatio="none" focusable="false">
+            <g class="trace-move"><path d="M0 29.1 L5 27.2 L10 25.4 L15 23.7 L20 22.3 L25 21.0 L30 20.0 L35 19.2 L40 18.6 L45 18.2 L50 18.1 L55 18.0 L60 18.2 L65 18.5 L70 18.9 L75 19.3 L80 19.9 L85 20.4 L90 21.0 L95 21.6 L100 22.1 L105 22.7 L110 23.2 L115 23.7 L120 24.2 L125 24.7 L130 25.1 L135 25.7 L140 26.2 L145 26.8 L150 27.5 L155 28.3 L160 29.1 L165 30.1 L170 31.2 L175 32.4 L180 33.7 L185 35.2 L190 36.7 L195 38.2 L200 39.8 L205 41.4 L210 43.0 L215 44.5 L220 45.9 L225 47.2 L230 48.3 L235 49.2 L240 49.9 L245 50.3 L250 50.4 L255 50.3 L260 49.9 L265 49.1 L270 48.1 L275 46.9 L280 45.4 L285 43.7 L290 41.8 L295 39.8 L300 37.7 L305 35.5 L310 33.3 L315 31.2 L320 29.1 L325 27.2 L330 25.4 L335 23.7 L340 22.3 L345 21.0 L350 20.0 L355 19.2 L360 18.6 L365 18.2 L370 18.1 L375 18.0 L380 18.2 L385 18.5 L390 18.9 L395 19.3 L400 19.9 L405 20.4 L410 21.0 L415 21.6 L420 22.1 L425 22.7 L430 23.2 L435 23.7 L440 24.2 L445 24.7 L450 25.1 L455 25.7 L460 26.2 L465 26.8 L470 27.5 L475 28.3 L480 29.1 L485 30.1 L490 31.2 L495 32.4 L500 33.7 L505 35.2 L510 36.7 L515 38.2 L520 39.8 L525 41.4 L530 43.0 L535 44.5 L540 45.9 L545 47.2 L550 48.3 L555 49.2 L560 49.9 L565 50.3 L570 50.4 L575 50.3 L580 49.9 L585 49.1 L590 48.1 L595 46.9 L600 45.4 L605 43.7 L610 41.8 L615 39.8 L620 37.7 L625 35.5 L630 33.3 L635 31.2 L640 29.1"/></g>
+          </svg>
+        </div>
+        <div class="channel ch2" style="--c:#6cc6e8">
+          <div class="channel-meta"><span class="channel-id">CH2</span><span class="channel-name">Kelembapan</span><span class="channel-unit">%</span></div>
+          <svg class="trace" viewBox="0 0 320 64" preserveAspectRatio="none" focusable="false">
+            <g class="trace-move"><path d="M0 26.7 L5 24.3 L10 22.9 L15 22.4 L20 22.9 L25 24.0 L30 25.5 L35 27.1 L40 28.3 L45 29.2 L50 29.4 L55 29.1 L60 28.4 L65 27.5 L70 26.7 L75 26.3 L80 26.7 L85 27.8 L90 29.7 L95 32.4 L100 35.6 L105 39.0 L110 42.2 L115 44.7 L120 46.3 L125 46.8 L130 46.0 L135 44.0 L140 41.1 L145 37.5 L150 33.6 L155 29.9 L160 26.7 L165 24.3 L170 22.9 L175 22.4 L180 22.9 L185 24.0 L190 25.5 L195 27.1 L200 28.3 L205 29.2 L210 29.4 L215 29.1 L220 28.4 L225 27.5 L230 26.7 L235 26.3 L240 26.7 L245 27.8 L250 29.7 L255 32.4 L260 35.6 L265 39.0 L270 42.2 L275 44.7 L280 46.3 L285 46.8 L290 46.0 L295 44.0 L300 41.1 L305 37.5 L310 33.6 L315 29.9 L320 26.7 L325 24.3 L330 22.9 L335 22.4 L340 22.9 L345 24.0 L350 25.5 L355 27.1 L360 28.3 L365 29.2 L370 29.4 L375 29.1 L380 28.4 L385 27.5 L390 26.7 L395 26.3 L400 26.7 L405 27.8 L410 29.7 L415 32.4 L420 35.6 L425 39.0 L430 42.2 L435 44.7 L440 46.3 L445 46.8 L450 46.0 L455 44.0 L460 41.1 L465 37.5 L470 33.6 L475 29.9 L480 26.7 L485 24.3 L490 22.9 L495 22.4 L500 22.9 L505 24.0 L510 25.5 L515 27.1 L520 28.3 L525 29.2 L530 29.4 L535 29.1 L540 28.4 L545 27.5 L550 26.7 L555 26.3 L560 26.7 L565 27.8 L570 29.7 L575 32.4 L580 35.6 L585 39.0 L590 42.2 L595 44.7 L600 46.3 L605 46.8 L610 46.0 L615 44.0 L620 41.1 L625 37.5 L630 33.6 L635 29.9 L640 26.7"/></g>
+          </svg>
+        </div>
+        <div class="channel ch3" style="--c:#ff8a6b">
+          <div class="channel-meta"><span class="channel-id">CH3</span><span class="channel-name">Kepekatan asap</span><span class="channel-unit">raw</span></div>
+          <svg class="trace" viewBox="0 0 320 64" preserveAspectRatio="none" focusable="false">
+            <g class="trace-move"><path d="M0 46.0 L5 47.1 L10 47.5 L15 47.1 L20 46.0 L25 44.9 L30 44.5 L35 44.9 L40 46.0 L45 47.1 L50 47.5 L55 47.1 L60 46.0 L65 44.9 L70 44.3 L75 44.3 L80 44.4 L85 43.3 L90 39.9 L95 34.1 L100 26.9 L105 20.9 L110 18.5 L115 20.9 L120 26.9 L125 34.1 L130 39.9 L135 43.3 L140 44.4 L145 44.3 L150 44.3 L155 44.9 L160 46.0 L165 47.0 L170 47.5 L175 47.0 L180 45.8 L185 44.5 L190 43.6 L195 43.4 L200 43.4 L205 43.0 L210 41.6 L215 39.2 L220 36.3 L225 33.8 L230 32.6 L235 33.1 L240 35.1 L245 37.7 L250 40.1 L255 41.6 L260 42.2 L265 42.5 L270 43.1 L275 44.2 L280 45.6 L285 46.9 L290 47.4 L295 47.0 L300 46.0 L305 44.9 L310 44.5 L315 44.9 L320 46.0 L325 47.1 L330 47.5 L335 47.1 L340 46.0 L345 44.9 L350 44.5 L355 44.9 L360 46.0 L365 47.1 L370 47.5 L375 47.1 L380 46.0 L385 44.9 L390 44.3 L395 44.3 L400 44.4 L405 43.3 L410 39.9 L415 34.1 L420 26.9 L425 20.9 L430 18.5 L435 20.9 L440 26.9 L445 34.1 L450 39.9 L455 43.3 L460 44.4 L465 44.3 L470 44.3 L475 44.9 L480 46.0 L485 47.0 L490 47.5 L495 47.0 L500 45.8 L505 44.5 L510 43.6 L515 43.4 L520 43.4 L525 43.0 L530 41.6 L535 39.2 L540 36.3 L545 33.8 L550 32.6 L555 33.1 L560 35.1 L565 37.7 L570 40.1 L575 41.6 L580 42.2 L585 42.5 L590 43.1 L595 44.2 L600 45.6 L605 46.9 L610 47.4 L615 47.0 L620 46.0 L625 44.9 L630 44.5 L635 44.9 L640 46.0"/></g>
+          </svg>
+        </div>
+          <div class="panel-foot">Sensor → MQTT → Database → Dashboard</div>
         </div>
       </section>
-    </main>
-
-    <footer>
-      <span>Sensorly · Sistem Monitoring Sensor Kelas</span>
-      <span>Beranda informasi Sensorly</span>
-    </footer>
+    </div>
   </div>
+
+  <main class="page-shell">
+    <section class="params" id="parameter" aria-labelledby="params-title">
+      <div class="section-head">
+        <p class="section-kicker">Parameter</p>
+        <h2 id="params-title">Tiga hal yang dipantau di setiap kelas</h2>
+      </div>
+      <ol class="param-list">
+        <li class="param" style="--c:#f2b134;--c-dark:#a86f00">
+          <span class="param-index">01</span>
+          <div class="param-body">
+            <h3>Suhu</h3>
+            <p>Temperatur ruangan dari sensor. Naik turunnya menunjukkan apakah ruang kelas masih nyaman untuk belajar.</p>
+          </div>
+          <div class="param-side">
+            <span class="param-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V5a2 2 0 0 0-4 0v9.76a4 4 0 1 0 4 0Z"/><path d="M12 11v7"/></svg></span>
+            <span class="unit-chip">°C</span>
+          </div>
+        </li>
+        <li class="param" style="--c:#3fa7d0;--c-dark:#1d6e8c">
+          <span class="param-index">02</span>
+          <div class="param-body">
+            <h3>Kelembapan</h3>
+            <p>Kadar uap air di udara dalam persen. Terlalu lembap atau terlalu kering sama-sama mengurangi kenyamanan.</p>
+          </div>
+          <div class="param-side">
+            <span class="param-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.2 6 10.5a6 6 0 0 1-12 0C6 9.2 12 3 12 3Z"/></svg></span>
+            <span class="unit-chip">%</span>
+          </div>
+        </li>
+        <li class="param" style="--c:#ff8a6b;--c-dark:#b8442a">
+          <span class="param-index">03</span>
+          <div class="param-body">
+            <h3>Kepekatan asap</h3>
+            <p>Tingkat kepekatan asap di udara, sebagai penanda dini bila ada sumber asap di dalam ruangan.</p>
+          </div>
+          <div class="param-side">
+            <span class="param-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h11a3 3 0 0 0 .4-5.97A4.5 4.5 0 0 0 7.7 9.6 3.5 3.5 0 0 0 5 17Z"/><path d="M8 20.5h8"/></svg></span>
+            <span class="unit-chip">raw</span>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <section class="flow" aria-labelledby="flow-title">
+      <div class="section-head">
+        <p class="section-kicker">Alur data</p>
+        <h2 id="flow-title">Dari sensor sampai ke layar</h2>
+      </div>
+      <ol class="flow-steps">
+        <li>
+          <span class="step-no">1</span>
+          <h3>Sensor membaca</h3>
+          <p>Sensor di ruang kelas mengukur suhu, kelembapan, dan kepekatan asap.</p>
+        </li>
+        <li>
+          <span class="step-no">2</span>
+          <h3>Data dikirim</h3>
+          <p>Pembacaan dikirim lewat MQTT, lalu disimpan ke database.</p>
+        </li>
+        <li>
+          <span class="step-no">3</span>
+          <h3>Dashboard menampilkan</h3>
+          <p>Ring persen, grafik tren, dan riwayat data dapat dilihat setelah login.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="map-section" id="lokasi-sensor" aria-labelledby="map-title">
+      <div class="section-head">
+        <p class="section-kicker">Lokasi perangkat</p>
+        <h2 id="map-title">Peta penempatan sensor</h2>
+      </div>
+      <div class="map-card">
+        <div class="map-canvas">
+          <iframe
+            title="Peta OpenStreetMap lokasi sensor di Balikpapan"
+            src="https://www.openstreetmap.org/export/embed.html?bbox=116.8029%2C-1.2879%2C116.9029%2C-1.1879&amp;layer=mapnik&amp;marker=-1.2379%2C116.8529"
+            loading="lazy"
+            referrerpolicy="no-referrer">
+          </iframe>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="page-shell site-footer">
+    <span>Sensor 2TE2 · Sistem monitoring sensor kelas</span>
+    <span>Kelas 2TE2</span>
+  </footer>
 
   <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
   <aside class="sidebar" id="sidebar" aria-label="Menu utama" aria-hidden="true" inert>
