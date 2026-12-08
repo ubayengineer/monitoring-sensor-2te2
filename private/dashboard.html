@@ -15,7 +15,7 @@
   <div class="dashboard-shell">
     <header class="dashboard-header">
       <div class="topbar-inner">
-        <a class="brand" href="/" aria-label="Sensorly, beranda">
+        <a class="brand" href="/" aria-label="Sensorly">
           <span class="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 3v3m0 12v3M5.64 5.64l2.12 2.12m8.48 8.48 2.12 2.12M3 12h3m12 0h3M5.64 18.36l2.12-2.12m8.48-8.48 2.12-2.12"/>
@@ -23,34 +23,25 @@
               <circle cx="12" cy="12" r="1" fill="currentColor"/>
             </svg>
           </span>
-          <span class="brand-text">
-            <span>Sensorly</span>
-            <small>Live Telemetry</small>
-          </span>
         </a>
 
-        <div class="header-right">
-          <div class="live-chip">
-            <span class="connection-dot"></span>
-            <span id="connection-label">Menghubungkan...</span>
-            <span class="meta-separator">·</span>
-            <time id="last-updated">—</time>
-          </div>
-          <span class="user-badge" id="user-badge">Akun</span>
-          <a class="home-link" href="/">Beranda</a>
-          <button class="logout-button" id="logout-button" type="button">Keluar</button>
-          <button class="menu-toggle" id="menu-open" type="button" aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-              <path d="M4 7h16M4 12h16M4 17h16"/>
-            </svg>
-          </button>
-        </div>
+        <button class="menu-toggle" id="menu-open" type="button" aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"/>
+          </svg>
+        </button>
       </div>
     </header>
 
     <main>
       <section class="dashboard-title-row">
         <h1>Dashboard sensor</h1>
+        <div class="live-chip" role="status">
+          <span class="connection-dot"></span>
+          <span id="connection-label">Menghubungkan...</span>
+          <span class="meta-separator">·</span>
+          <time id="last-updated">—</time>
+        </div>
       </section>
 
       <section class="area-selector-card" aria-labelledby="regions-title">
@@ -193,6 +184,13 @@
         </svg>
       </button>
     </div>
+    <div class="sidebar-user">
+      <span class="user-avatar" id="user-avatar" aria-hidden="true">A</span>
+      <div class="user-info">
+        <small>Masuk sebagai</small>
+        <strong id="user-badge">Akun</strong>
+      </div>
+    </div>
     <p class="nav-label">Halaman</p>
     <nav class="sidebar-nav">
       <a class="nav-link" href="/">
@@ -208,7 +206,15 @@
         Dashboard
       </a>
     </nav>
-    <div class="sidebar-note">Navigasi cepat antara halaman beranda dan dashboard sensor.</div>
+    <div class="sidebar-footer">
+      <div class="sidebar-note">Navigasi cepat antara halaman beranda dan dashboard sensor.</div>
+      <button class="logout-button" id="logout-button" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 21H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h4M16 17l5-5-5-5M21 12H9"/>
+        </svg>
+        Keluar
+      </button>
+    </div>
   </aside>
 </body>
 </html>

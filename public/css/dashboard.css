@@ -85,63 +85,30 @@ a { color: inherit; text-decoration: none; }
 }
 .brand-mark svg { width: 21px; height: 21px; }
 
-.brand-text { display: flex; flex-direction: column; line-height: 1.08; }
-.brand-text small {
-  margin-top: 2px;
-  color: var(--primary);
-  font-family: var(--font-body);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-}
-
-.header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-
 .live-chip {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 7px 12px;
+  gap: 8px;
+  padding: 8px 14px;
   color: var(--ink);
-  background: var(--paper);
+  background: var(--white);
   border: 1px solid var(--line);
   border-radius: 99px;
+  box-shadow: var(--shadow-sm);
   font-size: 12.5px;
   font-weight: 600;
   white-space: nowrap;
 }
-
 .live-chip time { color: var(--muted); font-variant-numeric: tabular-nums; }
 
-.user-badge {
-  padding: 7px 12px;
-  color: var(--primary-dark);
-  background: var(--tint);
-  border: 1px solid #c9dfe8;
-  border-radius: 10px;
-  font-size: 13px;
-  font-weight: 700;
+.connection-dot {
+  width: 9px;
+  height: 9px;
+  background: #9fb1bb;
+  border-radius: 50%;
 }
-
-.home-link, .logout-button {
-  padding: 8px 13px;
-  border-radius: 10px;
-  font-size: 13.5px;
-  font-weight: 650;
-  transition: background .2s ease, color .2s ease, border-color .2s ease, transform .15s ease;
-}
-
-.home-link { color: var(--ink); background: transparent; }
-.home-link:hover { color: var(--primary-dark); background: var(--tint); }
-
-.logout-button {
-  color: #a3322b;
-  background: #fff8f7;
-  border: 1px solid #efd0cd;
-  cursor: pointer;
-}
-.logout-button:hover { background: #fde8e6; border-color: #e4b4af; }
+.connection-dot.is-online { background: var(--safe); box-shadow: 0 0 0 4px rgba(31, 138, 107, .18); }
+.connection-dot.is-error { background: var(--danger); box-shadow: 0 0 0 4px rgba(210, 69, 61, .18); }
 
 .menu-toggle {
   display: grid;
@@ -158,15 +125,19 @@ a { color: inherit; text-decoration: none; }
 .menu-toggle:hover { background: var(--primary-dark); }
 .menu-toggle svg { width: 19px; height: 19px; }
 
-/* Judul saja di bawah topbar */
+/* Judul + status koneksi */
 .dashboard-title-row {
-  padding: 24px 0 18px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 24px 0 18px;
+  padding-bottom: 12px;
+  border-bottom: 3px solid var(--deep);
 }
 
 .dashboard-title-row h1 {
   margin: 0;
-  padding-bottom: 12px;
-  border-bottom: 3px solid var(--deep);
   font-family: var(--font-display);
   font-size: clamp(30px, 4vw, 42px);
   font-weight: 700;
@@ -478,6 +449,7 @@ a { color: inherit; text-decoration: none; }
   font-weight: 650;
 }
 .legend-swatch { width: 10px; height: 10px; border-radius: 50%; }
+.legend-note { align-self: center; color: var(--muted); font-size: 12px; font-weight: 600; }
 
 .chart-wrap { position: relative; width: 100%; height: 295px; }
 .chart-wrap canvas { display: block; width: 100%; height: 100%; }
@@ -614,6 +586,32 @@ body.menu-open .sidebar { transform: translateX(0); }
 .sidebar-close:hover { background: rgba(255,255,255,.18); }
 .sidebar-close svg { width: 18px; height: 18px; }
 
+.sidebar-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 12px 14px;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 12px;
+}
+.user-avatar {
+  display: grid;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  color: var(--deep);
+  background: var(--accent);
+  border-radius: 50%;
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+.user-info { min-width: 0; }
+.user-info small { display: block; color: #8fb3c4; font-size: 11.5px; font-weight: 600; }
+.user-info strong { display: block; overflow: hidden; font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
+
 .nav-label { margin: 24px 0 10px; color: #8fb3c4; font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
 .sidebar-nav { display: grid; gap: 6px; }
 
@@ -632,8 +630,29 @@ body.menu-open .sidebar { transform: translateX(0); }
 .nav-link:hover { color: var(--white); background: rgba(255,255,255,.08); }
 .nav-link.active { color: var(--deep); background: var(--accent); font-weight: 700; }
 
+.sidebar-footer { display: grid; gap: 12px; margin-top: auto; }
+
+.logout-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  padding: 12px 14px;
+  color: #ffb4ae;
+  background: rgba(210, 69, 61, .14);
+  border: 1px solid rgba(210, 69, 61, .38);
+  border-radius: 11px;
+  cursor: pointer;
+  font-size: 14.5px;
+  font-weight: 650;
+  transition: background .2s ease, color .2s ease;
+}
+.logout-button:hover:not(:disabled) { color: var(--white); background: rgba(210, 69, 61, .35); }
+.logout-button:disabled { opacity: .6; cursor: default; }
+.logout-button svg { width: 18px; height: 18px; }
+
 .sidebar-note {
-  margin-top: auto;
   padding: 15px;
   color: #b9d0db;
   background: rgba(255,255,255,.06);
@@ -661,7 +680,7 @@ footer {
 @media (max-width: 760px) {
   .dashboard-shell { width: min(100% - 32px, 600px); }
   .topbar-inner { padding: 10px 12px; border-radius: 15px; }
-  .live-chip { display: none; }
+  .dashboard-title-row { align-items: flex-start; flex-direction: column; }
   .region-summary { align-items: start; flex-direction: column; }
   .sensor-grid { grid-template-columns: 1fr; }
   .gauge-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -672,11 +691,7 @@ footer {
   .topbar-inner { min-height: 60px; padding: 8px 10px; }
   .brand { font-size: 17.5px; gap: 9px; }
   .brand-mark { width: 35px; height: 35px; }
-  .brand-text small { display: none; }
-  .header-right { gap: 6px; }
-  .user-badge { display: none; }
-  .home-link, .logout-button { padding: 7px 10px; font-size: 12.5px; }
-  .dashboard-title-row { padding: 18px 0 14px; }
+  .dashboard-title-row { margin: 18px 0 14px; }
   .area-selector-card { padding: 18px 16px; }
   .section-heading h2 { font-size: 20px; }
   .download-link { padding: 9px 11px; font-size: 12.5px; }

@@ -64,6 +64,7 @@ const sidebar = document.getElementById('sidebar');
 const sidebarBackdrop = document.getElementById('sidebar-backdrop');
 
 const userBadge = document.getElementById('user-badge');
+const userAvatar = document.getElementById('user-avatar');
 const groupButtons = Array.from(document.querySelectorAll('#region-buttons .region-tab'));
 const selectedRegionEl = document.getElementById('selected-region');
 const ringSummaryGrid = document.getElementById('ring-summary-grid');
@@ -318,12 +319,50 @@ function renderSensors(sensors) {
   });
 }
 
+const MAX_CHART_POINTS = 40;
+
+// Rata-ratakan titik per jendela waktu supaya data banyak sensor tidak zig-zag
+function bucketPoints(points, target) {
+  if (points.length <= target || target < 2) return points;
+  const start = points[0].date.getTime();
+  const end = points[points.length - 1].date.getTime();
+  const step = (end - start) / target || 1;
+  const buckets = new Map();
+
+  points.forEach((pt) => {
+    const idx = Math.min(target - 1, Math.floor((pt.date.getTime() - start) / step));
+    const b = buckets.get(idx) || { t: 0, v: 0, n: 0 };
+    b.t += pt.date.getTime();
+    b.v += pt.value;
+    b.n += 1;
+    buckets.set(idx, b);
+  });
+
+  return [...buckets.keys()]
+    .sort((a, b) => a - b)
+    .map((idx) => {
+      const b = buckets.get(idx);
+      return { date: new Date(b.t / b.n), value: b.v / b.n };
+    });
+}
+
+// Penghalusan ringan (1-2-1) agar kurva mengalir seperti gelombang
+function smoothValues(points) {
+  if (points.length < 3) return points;
+  return points.map((pt, i) => {
+    const prev = points[Math.max(0, i - 1)].value;
+    const next = points[Math.min(points.length - 1, i + 1)].value;
+    return { date: pt.date, value: (prev + 2 * pt.value + next) / 4 };
+  });
+}
+
 function buildTrendSeries(records, mode) {
   const metricsToPlot = mode === 'all' ? metricOrder : [mode];
+  const sensorCount = Math.max(1, new Set(records.map((r) => r.sensor_id || r.wilayah)).size);
 
   return metricsToPlot.map((metric) => {
     const rule = metricRules[metric];
-    const points = records
+    const raw = records
       .map((record) => ({
         date: parseSqlDate(record.waktu),
         value: toFiniteNumber(record[metric])
@@ -331,11 +370,13 @@ function buildTrendSeries(records, mode) {
       .filter((pt) => pt.date !== null && pt.value !== null)
       .sort((a, b) => a.date - b.date);
 
+    const target = Math.min(MAX_CHART_POINTS, Math.max(2, Math.ceil(raw.length / sensorCount)));
+
     return {
       key: metric,
       label: `${rule.label} (${rule.unit})`,
       color: rule.color,
-      points
+      points: smoothValues(bucketPoints(raw, target))
     };
   });
 }
@@ -344,6 +385,7 @@ function renderChart() {
   if (!chartCanvas || !chartWrap) return;
 
   const mode = chartMetric.value;
+  const isAll = mode === 'all';
   const seriesList = buildTrendSeries(historyRecords, mode).filter((item) => item.points.length > 0);
   const context = chartCanvas.getContext('2d');
   if (!context) return;
@@ -365,38 +407,26 @@ function renderChart() {
   if (!hasData) return;
 
   const preparedSeries = seriesList.map((series) => {
-    const sorted = [...series.points].sort((a, b) => a.date.getTime() - b.date.getTime());
-    if (sorted.length === 1) {
-      const only = sorted[0];
-      const prevTime = new Date(only.date.getTime() - 5 * 60 * 1000);
-      return {
-        ...series,
-        points: [{ date: prevTime, value: only.value }, only]
-      };
+    if (series.points.length === 1) {
+      const only = series.points[0];
+      return { ...series, points: [{ date: new Date(only.date.getTime() - 5 * 60 * 1000), value: only.value }, only] };
     }
-    return { ...series, points: sorted };
+    return series;
   });
 
-  let minVal = Infinity;
-  let maxVal = -Infinity;
-  preparedSeries.forEach((s) => s.points.forEach((pt) => {
-    minVal = Math.min(minVal, pt.value);
-    maxVal = Math.max(maxVal, pt.value);
-  }));
+  // Rentang nilai: satu skala bersama (1 parameter) atau skala relatif per parameter (semua)
+  const rangeOf = (values) => {
+    let lo = Math.min(...values);
+    let hi = Math.max(...values);
+    if (lo === hi) { lo -= 1; hi += 1; }
+    const pad = Math.max((hi - lo) * 0.18, 0.5);
+    return { lo: lo - pad, hi: hi + pad };
+  };
 
-  if (!Number.isFinite(minVal) || !Number.isFinite(maxVal)) {
-    chartEmpty.hidden = false;
-    chartCanvas.style.display = 'none';
-    return;
-  }
-
-  if (minVal === maxVal) {
-    minVal -= 1;
-    maxVal += 1;
-  }
-  const padVal = Math.max((maxVal - minVal) * 0.14, 0.5);
-  minVal -= padVal;
-  maxVal += padVal;
+  const sharedRange = rangeOf(preparedSeries.flatMap((s) => s.points.map((pt) => pt.value)));
+  preparedSeries.forEach((s) => {
+    s.range = isAll ? rangeOf(s.points.map((pt) => pt.value)) : sharedRange;
+  });
 
   const allTimes = preparedSeries.flatMap((s) => s.points.map((pt) => pt.date.getTime()));
   let firstTime = Math.min(...allTimes);
@@ -406,27 +436,19 @@ function renderChart() {
     lastTime += 60000;
   }
 
-  const sameTimestamp = firstTime === lastTime;
-  if (sameTimestamp) {
-    firstTime -= 60000;
-    lastTime += 60000;
-  }
-
-  const margin = { top: 16, right: 20, bottom: 38, left: 54 };
+  const margin = { top: 18, right: 22, bottom: 38, left: isAll ? 46 : 54 };
   const plotWidth = Math.max(width - margin.left - margin.right, 100);
   const plotHeight = Math.max(height - margin.top - margin.bottom, 100);
+  const plotBottom = margin.top + plotHeight;
 
-  const xPos = (date, index = 0, total = 1) => {
-    if (sameTimestamp && total > 1) {
-      return margin.left + (index / (total - 1)) * plotWidth;
-    }
-    return margin.left + ((date.getTime() - firstTime) / (lastTime - firstTime)) * plotWidth;
-  };
-  const yPos = (val) => margin.top + ((maxVal - val) / (maxVal - minVal)) * plotHeight;
+  const xPos = (date) => margin.left + ((date.getTime() - firstTime) / (lastTime - firstTime)) * plotWidth;
+  const yPos = (val, range) => margin.top + ((range.hi - val) / (range.hi - range.lo)) * plotHeight;
+  const clampY = (y) => Math.max(margin.top, Math.min(plotBottom, y));
+
+  // Grid + label sumbu Y
   context.font = '11px system-ui, -apple-system, sans-serif';
   context.textBaseline = 'middle';
   for (let i = 0; i <= 4; i += 1) {
-    const val = maxVal - ((maxVal - minVal) * i) / 4;
     const y = margin.top + (plotHeight * i) / 4;
     context.strokeStyle = '#e4ecf0';
     context.lineWidth = 1;
@@ -437,11 +459,17 @@ function renderChart() {
 
     context.fillStyle = '#5d7280';
     context.textAlign = 'right';
-    context.fillText(formatValue(val, 1), margin.left - 8, y);
+    if (isAll) {
+      if (i === 0) context.fillText('Tinggi', margin.left - 8, y);
+      if (i === 4) context.fillText('Rendah', margin.left - 8, y);
+    } else {
+      context.fillText(formatValue(sharedRange.hi - ((sharedRange.hi - sharedRange.lo) * i) / 4, 1), margin.left - 8, y);
+    }
   }
 
-  const drawSmoothPath = (pts) => {
-    context.moveTo(xPos(pts[0].date), yPos(pts[0].value));
+  // Kurva gelombang (Catmull-Rom -> Bezier), kontrol Y dibatasi agar tidak keluar area plot
+  const drawWavePath = (pts, range) => {
+    context.moveTo(xPos(pts[0].date), yPos(pts[0].value, range));
     for (let i = 0; i < pts.length - 1; i += 1) {
       const p0 = pts[i - 1] || pts[i];
       const p1 = pts[i];
@@ -449,14 +477,14 @@ function renderChart() {
       const p3 = pts[i + 2] || p2;
 
       const x1 = xPos(p1.date);
-      const y1 = yPos(p1.value);
+      const y1 = yPos(p1.value, range);
       const x2 = xPos(p2.date);
-      const y2 = yPos(p2.value);
+      const y2 = yPos(p2.value, range);
 
-      const cp1x = x1 + (xPos(p2.date) - xPos(p0.date)) / 6;
-      const cp1y = y1 + (yPos(p2.value) - yPos(p0.value)) / 6;
-      const cp2x = x2 - (xPos(p3.date) - xPos(p1.date)) / 6;
-      const cp2y = y2 - (yPos(p3.value) - yPos(p1.value)) / 6;
+      const cp1x = x1 + (x2 - xPos(p0.date)) / 6;
+      const cp1y = clampY(y1 + (y2 - yPos(p0.value, range)) / 6);
+      const cp2x = x2 - (xPos(p3.date) - x1) / 6;
+      const cp2y = clampY(y2 - (yPos(p3.value, range) - y1) / 6);
 
       context.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, x2, y2);
     }
@@ -464,16 +492,17 @@ function renderChart() {
 
   preparedSeries.forEach((series) => {
     const pts = series.points;
+    const showDots = pts.length <= 24;
 
-    const grad = context.createLinearGradient(0, margin.top, 0, margin.top + plotHeight);
-    grad.addColorStop(0, `${series.color}26`);
+    const grad = context.createLinearGradient(0, margin.top, 0, plotBottom);
+    grad.addColorStop(0, `${series.color}${isAll ? '1a' : '33'}`);
     grad.addColorStop(1, `${series.color}02`);
 
     context.save();
     context.beginPath();
-    drawSmoothPath(pts);
-    context.lineTo(xPos(pts[pts.length - 1].date), margin.top + plotHeight);
-    context.lineTo(xPos(pts[0].date), margin.top + plotHeight);
+    drawWavePath(pts, series.range);
+    context.lineTo(xPos(pts[pts.length - 1].date), plotBottom);
+    context.lineTo(xPos(pts[0].date), plotBottom);
     context.closePath();
     context.fillStyle = grad;
     context.fill();
@@ -481,28 +510,29 @@ function renderChart() {
 
     context.strokeStyle = series.color;
     context.fillStyle = series.color;
-    context.lineWidth = 2.5;
+    context.lineWidth = 2.6;
     context.lineJoin = 'round';
     context.lineCap = 'round';
     context.beginPath();
-    drawSmoothPath(pts);
+    drawWavePath(pts, series.range);
     context.stroke();
 
     pts.forEach((pt, idx) => {
-      const cx = xPos(pt.date);
-      const cy = yPos(pt.value);
       const isLast = idx === pts.length - 1;
+      if (!showDots && !isLast) return;
+      const cx = xPos(pt.date);
+      const cy = yPos(pt.value, series.range);
 
       context.beginPath();
-      context.arc(cx, cy, isLast ? 4.2 : 3, 0, Math.PI * 2);
+      context.arc(cx, cy, isLast ? 4.6 : 2.8, 0, Math.PI * 2);
       context.fill();
 
       if (isLast) {
         context.strokeStyle = '#ffffff';
-        context.lineWidth = 1.6;
+        context.lineWidth = 1.8;
         context.stroke();
         context.strokeStyle = series.color;
-        context.lineWidth = 2.5;
+        context.lineWidth = 2.6;
       }
     });
 
@@ -513,6 +543,11 @@ function renderChart() {
     chartLegend.appendChild(legend);
   });
 
+  if (isAll) {
+    chartLegend.appendChild(makeElement('span', 'legend-note', 'Skala relatif per parameter'));
+  }
+
+  // Label sumbu X
   context.fillStyle = '#5d7280';
   context.textAlign = 'center';
   context.textBaseline = 'top';
@@ -686,8 +721,9 @@ async function refreshLatest() {
 async function loadSessionInfo() {
   try {
     const session = await fetchJson('/api/session');
-    if (userBadge && session && session.nama) {
-      userBadge.textContent = session.nama;
+    if (session && session.nama) {
+      if (userBadge) userBadge.textContent = session.nama;
+      if (userAvatar) userAvatar.textContent = session.nama.trim().charAt(0).toUpperCase() || 'A';
     }
   } catch (error) {
     // Redirect ditangani fetchJson
