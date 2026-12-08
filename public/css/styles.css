@@ -244,6 +244,8 @@ body.menu-open .sidebar { transform: translateX(0); }
 }
 .nav-link svg { width: 19px; height: 19px; }
 .nav-link:hover { color: #fff; background: rgba(255, 255, 255, .08); }
+.nav-link.active { color: var(--deep); background: var(--accent); }
+.nav-link.active:hover { color: var(--deep); background: var(--accent); }
 
 .sidebar-note {
   margin-top: auto;
