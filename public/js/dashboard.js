@@ -1,9 +1,10 @@
 const regions = [
   'Balikpapan Utara',
   'Balikpapan Selatan',
-  'Balikpapan Kota',
+  'Balikpapan Timur',
+  'Balikpapan Barat',
   'Balikpapan Tengah',
-  'Balikpapan Barat'
+  'Balikpapan Kota'
 ];
 
 const metricRules = {
@@ -21,6 +22,7 @@ const statusInfo = {
 
 const chartColors = ['#237b54', '#547db5', '#c1842b', '#a25b9a', '#3195a0', '#ce6455'];
 const pageSize = 25;
+const isAdminDashboard = document.body.dataset.dashboardRole === 'admin';
 
 const regionTabs = Array.from(document.querySelectorAll('.region-tab'));
 const selectedRegion = document.getElementById('selected-region');
@@ -39,8 +41,10 @@ const pageLabel = document.getElementById('page-label');
 const previousPageButton = document.getElementById('previous-page');
 const nextPageButton = document.getElementById('next-page');
 const logoutButton = document.getElementById('logout-button');
+const overviewGrid = document.getElementById('region-overview-grid');
 
-let activeRegion = regions[0];
+const initialWilayah = new URLSearchParams(window.location.search).get('wilayah');
+let activeRegion = regions.includes(initialWilayah) ? initialWilayah : regions[0];
 let latestSensors = [];
 let historyRecords = [];
 let historyPage = 0;
@@ -102,8 +106,7 @@ function makeElement(tag, className, text) {
 }
 
 function createStatusPill(status, extraClass = '') {
-  const pill = makeElement('span', `status-pill ${status} ${extraClass}`.trim(), statusInfo[status].label);
-  return pill;
+  return makeElement('span', `status-pill ${status} ${extraClass}`.trim(), statusInfo[status].label);
 }
 
 function createGauge(metric, value) {
@@ -137,8 +140,7 @@ function renderCounts(sensors) {
   const container = document.getElementById('status-counts');
   container.replaceChildren();
   ['safe', 'warning', 'danger'].forEach((status) => {
-    const pill = makeElement('span', `count-pill ${status}`, `${statusInfo[status].label}: ${counts[status]}`);
-    container.appendChild(pill);
+    container.appendChild(makeElement('span', `count-pill ${status}`, `${statusInfo[status].label}: ${counts[status]}`));
   });
   if (counts.neutral) {
     container.appendChild(makeElement('span', 'count-pill neutral', `Data tidak lengkap: ${counts.neutral}`));
@@ -323,7 +325,26 @@ function appendCell(row, value) {
   row.appendChild(makeElement('td', '', value));
 }
 
+async function deleteSensorRecord(recordId, button) {
+  button.disabled = true;
+  try {
+    const response = await fetch(`/api/admin/sensor/${encodeURIComponent(recordId)}`, {
+      method: 'DELETE',
+      headers: { Accept: 'application/json' }
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || 'Gagal menghapus rekaman.');
+    await loadRegion(activeRegion);
+    await loadOverviewSummaries();
+  } catch (error) {
+    dashboardError.textContent = error.message;
+    dashboardError.hidden = false;
+    button.disabled = false;
+  }
+}
+
 function renderHistory() {
+  const colSpan = isAdminDashboard ? 7 : 6;
   const totalPages = Math.max(1, Math.ceil(historyRecords.length / pageSize));
   historyPage = Math.min(historyPage, totalPages - 1);
   const start = historyPage * pageSize;
@@ -339,7 +360,7 @@ function renderHistory() {
   if (!pageRecords.length) {
     const row = makeElement('tr');
     const cell = makeElement('td', 'table-empty', `Belum ada riwayat untuk ${activeRegion}.`);
-    cell.colSpan = 6;
+    cell.colSpan = colSpan;
     row.appendChild(cell);
     historyBody.appendChild(row);
     return;
@@ -355,9 +376,18 @@ function renderHistory() {
 
     const statusCell = makeElement('td');
     const overallStatus = getOverallStatus(record);
-    const status = makeElement('span', `table-status ${overallStatus}`, statusInfo[overallStatus].label);
-    statusCell.appendChild(status);
+    statusCell.appendChild(makeElement('span', `table-status ${overallStatus}`, statusInfo[overallStatus].label));
     row.appendChild(statusCell);
+
+    if (isAdminDashboard) {
+      const actionCell = makeElement('td');
+      const deleteBtn = makeElement('button', 'btn-sm danger', 'Hapus');
+      deleteBtn.type = 'button';
+      deleteBtn.addEventListener('click', () => deleteSensorRecord(record.id, deleteBtn));
+      actionCell.appendChild(deleteBtn);
+      row.appendChild(actionCell);
+    }
+
     historyBody.appendChild(row);
   });
 }
@@ -381,18 +411,83 @@ function setConnection(isConnected) {
   connectionLabel.textContent = isConnected ? 'Terhubung' : 'Koneksi terputus';
 }
 
+function syncActiveTabs(region) {
+  regionTabs.forEach((tab) => {
+    const selected = tab.dataset.region === region;
+    tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+  });
+  if (overviewGrid) {
+    overviewGrid.querySelectorAll('.overview-card').forEach((card) => {
+      card.classList.toggle('active', card.dataset.region === region);
+    });
+  }
+}
+
+async function loadOverviewSummaries() {
+  if (!overviewGrid) return;
+  try {
+    const data = await fetchJson('/api/summary');
+    overviewGrid.replaceChildren();
+    (data.regions || []).forEach((item) => {
+      const card = makeElement('button', 'overview-card');
+      card.type = 'button';
+      card.dataset.region = item.wilayah;
+      card.classList.toggle('active', item.wilayah === activeRegion);
+
+      let worst = item.sensors && item.sensors.length ? 'safe' : 'neutral';
+      (item.sensors || []).forEach((sensor) => {
+        const st = getOverallStatus(sensor);
+        if (statusInfo[st].priority > statusInfo[worst].priority) worst = st;
+      });
+
+      const title = makeElement('div', 'overview-card-title', item.wilayah);
+      const meta = makeElement('div', 'overview-card-meta', `${item.sensorCount} sensor aktif · ${item.totalRecords} rekaman`);
+      const badgeText = item.sensors && item.sensors.length ? statusInfo[worst].label : 'Belum ada data';
+      const statusBadge = makeElement('span', `overview-card-status ${worst}`, badgeText);
+
+      card.append(title, meta, statusBadge);
+      card.addEventListener('click', () => {
+        syncActiveTabs(item.wilayah);
+        loadRegion(item.wilayah);
+      });
+      overviewGrid.appendChild(card);
+    });
+  } catch (error) {
+    // Non-blocking overview summary
+  }
+}
+
+async function loadCurrentUser() {
+  try {
+    const me = await fetchJson('/api/me');
+    const nameEl = document.getElementById('auth-username');
+    const switchAdminLink = document.getElementById('switch-admin-link');
+    if (nameEl && me.nama) nameEl.textContent = me.nama;
+    if (switchAdminLink && me.role === 'admin') {
+      switchAdminLink.hidden = false;
+    }
+  } catch (error) {
+    // Redirect handled by fetchJson on 401
+  }
+}
+
 async function loadRegion(region) {
   activeRegion = region;
   historyPage = 0;
   requestVersion += 1;
   const currentRequest = requestVersion;
 
+  syncActiveTabs(region);
   selectedRegion.textContent = region;
-  document.getElementById('region-panel').setAttribute(
-    'aria-labelledby',
-    regionTabs.find((tab) => tab.dataset.region === region).id
-  );
-  downloadLink.href = `/api/download?wilayah=${encodeURIComponent(region)}`;
+  const matchedTab = regionTabs.find((tab) => tab.dataset.region === region);
+  if (matchedTab) {
+    document.getElementById('region-panel').setAttribute('aria-labelledby', matchedTab.id);
+  }
+  if (downloadLink) {
+    downloadLink.href = `/api/download?wilayah=${encodeURIComponent(region)}`;
+  }
+
   dashboardError.hidden = true;
   sensorGrid.setAttribute('aria-busy', 'true');
   sensorGrid.replaceChildren(makeElement('div', 'empty-state', 'Memuat pembacaan sensor...'));
@@ -466,11 +561,6 @@ async function refreshLatest() {
 
 regionTabs.forEach((tab, index) => {
   tab.addEventListener('click', () => {
-    regionTabs.forEach((item) => {
-      const selected = item === tab;
-      item.setAttribute('aria-selected', String(selected));
-      item.tabIndex = selected ? 0 : -1;
-    });
     loadRegion(tab.dataset.region);
   });
 
@@ -501,6 +591,7 @@ nextPageButton.addEventListener('click', () => {
   }
 });
 window.addEventListener('resize', renderChart);
+
 logoutButton.addEventListener('click', async () => {
   logoutButton.disabled = true;
   try {
@@ -514,5 +605,11 @@ logoutButton.addEventListener('click', async () => {
   }
 });
 
+window.sensorlyDashboard = {
+  renderChart
+};
+
+loadCurrentUser();
+loadOverviewSummaries();
 loadRegion(activeRegion);
 window.setInterval(refreshLatest, 10000);

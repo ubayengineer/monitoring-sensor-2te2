@@ -1,0 +1,227 @@
+const assert = require('assert');
+const fs = require('fs');
+const http = require('http');
+const os = require('os');
+const path = require('path');
+
+const { createApp } = require('../server');
+const { LocalJsonStore } = require('../lib/db');
+const { REGIONS } = require('../lib/regions');
+
+function request(server, method, reqPath, options = {}) {
+  return new Promise((resolve, reject) => {
+    const addr = server.address();
+    const headers = { ...(options.headers || {}) };
+    let bodyString = null;
+
+    if (options.body !== undefined) {
+      bodyString = JSON.stringify(options.body);
+      headers['Content-Type'] = 'application/json';
+      headers['Content-Length'] = Buffer.byteLength(bodyString);
+    }
+
+    const req = http.request(
+      {
+        hostname: '127.0.0.1',
+        port: addr.port,
+        path: reqPath,
+        method,
+        headers
+      },
+      (res) => {
+        const chunks = [];
+        res.on('data', (chunk) => chunks.push(chunk));
+        res.on('end', () => {
+          const text = Buffer.concat(chunks).toString('utf8');
+          let json = null;
+          try {
+            json = JSON.parse(text);
+          } catch (e) {
+            // Non-JSON body
+          }
+          resolve({
+            status: res.statusCode,
+            headers: res.headers,
+            text,
+            json
+          });
+        });
+      }
+    );
+
+    req.on('error', reject);
+    if (bodyString) req.write(bodyString);
+    req.end();
+  });
+}
+
+function extractCookie(setCookieHeader) {
+  if (!Array.isArray(setCookieHeader) || !setCookieHeader.length) return '';
+  return setCookieHeader[0].split(';')[0];
+}
+
+async function runTests() {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sensorly-test-'));
+  const tempDbPath = path.join(tempDir, 'test_db.json');
+  const db = new LocalJsonStore(tempDbPath);
+  await db.init();
+
+  const { app } = createApp({
+    db,
+    sessionSecret: 'test-session-secret-with-at-least-32-chars',
+    rateLimiterConfig: {
+      maxAccountFailures: 3,
+      baseAccountLockMs: 60000,
+      maxIpFailures: 10
+    }
+  });
+
+  const server = await new Promise((resolve) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+  });
+
+  try {
+    // 1. Landing page, Portofolio, and 6 Balikpapan kecamatan
+    const home = await request(server, 'GET', '/');
+    assert.strictEqual(home.status, 200);
+    assert(home.text.includes('Portofolio'));
+    assert(home.text.includes('Dashboard'));
+    assert(home.text.includes('Lokasi'));
+    for (const region of REGIONS) {
+      assert(home.text.includes(region), `Landing page missing region ${region}`);
+    }
+    assert.strictEqual(REGIONS.length, 6);
+
+    const portfolio = await request(server, 'GET', '/portofolio');
+    assert.strictEqual(portfolio.status, 200);
+    assert(portfolio.text.includes('Portofolio'));
+
+    // 2. Dashboard routes require authentication
+    const dashAnon = await request(server, 'GET', '/dashboard');
+    assert.strictEqual(dashAnon.status, 302);
+    assert(dashAnon.headers.location.startsWith('/login'));
+
+    const sensorAnon = await request(server, 'GET', '/api/sensor?wilayah=Balikpapan%20Timur');
+    assert.strictEqual(sensorAnon.status, 401);
+
+    // 3. Anti-brute-force protection (3 failures configured in test -> 4th blocked with 429)
+    for (let i = 0; i < 2; i += 1) {
+      const failRes = await request(server, 'POST', '/api/login', {
+        body: { nama: 'user', password: 'wrong-password' }
+      });
+      assert.strictEqual(failRes.status, 401);
+    }
+
+    const lockedRes = await request(server, 'POST', '/api/login', {
+      body: { nama: 'user', password: 'wrong-password' }
+    });
+    assert.strictEqual(lockedRes.status, 429);
+    assert.strictEqual(lockedRes.json.locked, true);
+    assert(lockedRes.headers['retry-after']);
+
+    // Even correct password is blocked while account is locked
+    const blockedValidRes = await request(server, 'POST', '/api/login', {
+      body: { nama: 'user', password: 'UserSensorly!23' }
+    });
+    assert.strictEqual(blockedValidRes.status, 429);
+
+    // 4. Login as Admin -> wide access, unlock user, review accounts, security logs, export CSV
+    const adminLogin = await request(server, 'POST', '/api/login', {
+      body: { nama: 'admin', password: 'AdminSensorly!23' }
+    });
+    assert.strictEqual(adminLogin.status, 200);
+    assert.strictEqual(adminLogin.json.role, 'admin');
+    assert.strictEqual(adminLogin.json.redirectTo, '/dashboard/admin');
+    const adminCookie = extractCookie(adminLogin.headers['set-cookie']);
+
+    const adminPage = await request(server, 'GET', '/dashboard/admin', {
+      headers: { Cookie: adminCookie }
+    });
+    assert.strictEqual(adminPage.status, 200);
+
+    const securityRes = await request(server, 'GET', '/api/admin/security', {
+      headers: { Cookie: adminCookie }
+    });
+    assert.strictEqual(securityRes.status, 200);
+    assert(securityRes.json.locks.some((l) => l.username === 'user'));
+
+    const unlockRes = await request(server, 'POST', '/api/admin/users/user/unlock', {
+      headers: { Cookie: adminCookie },
+      body: {}
+    });
+    assert.strictEqual(unlockRes.status, 200);
+
+    // Admin creates a new user account
+    const createUserRes = await request(server, 'POST', '/api/admin/users', {
+      headers: { Cookie: adminCookie },
+      body: { nama: 'operator_timur', password: 'Password123!', role: 'user', status: 'active' }
+    });
+    assert.strictEqual(createUserRes.status, 201);
+    assert.strictEqual(createUserRes.json.user.role, 'user');
+
+    // Admin exports CSV for Balikpapan Timur
+    const csvRes = await request(server, 'GET', '/api/download?wilayah=Balikpapan%20Timur', {
+      headers: { Cookie: adminCookie }
+    });
+    assert.strictEqual(csvRes.status, 200);
+    assert(csvRes.text.includes('Balikpapan Timur'));
+
+    // 5. Login as User -> restricted dashboard & forbidden from admin APIs
+    const userLogin = await request(server, 'POST', '/api/login', {
+      body: { nama: 'user', password: 'UserSensorly!23' }
+    });
+    assert.strictEqual(userLogin.status, 200);
+    assert.strictEqual(userLogin.json.role, 'user');
+    assert.strictEqual(userLogin.json.redirectTo, '/dashboard/user');
+    const userCookie = extractCookie(userLogin.headers['set-cookie']);
+
+    const userDash = await request(server, 'GET', '/dashboard/user', {
+      headers: { Cookie: userCookie }
+    });
+    assert.strictEqual(userDash.status, 200);
+
+    const userReadingTimur = await request(server, 'GET', '/api/sensor?wilayah=Balikpapan%20Timur', {
+      headers: { Cookie: userCookie }
+    });
+    assert.strictEqual(userReadingTimur.status, 200);
+    assert(Array.isArray(userReadingTimur.json) && userReadingTimur.json.length > 0);
+
+    const userAdminPage = await request(server, 'GET', '/dashboard/admin', {
+      headers: { Cookie: userCookie }
+    });
+    assert.strictEqual(userAdminPage.status, 302);
+    assert.strictEqual(userAdminPage.headers.location, '/dashboard/user');
+
+    const userAdminApi = await request(server, 'GET', '/api/admin/users', {
+      headers: { Cookie: userCookie }
+    });
+    assert.strictEqual(userAdminApi.status, 403);
+
+    const userDownloadBlocked = await request(server, 'GET', '/api/download?wilayah=Balikpapan%20Utara', {
+      headers: { Cookie: userCookie }
+    });
+    assert.strictEqual(userDownloadBlocked.status, 403);
+
+    // Admin suspends operator_timur and verifies login is denied
+    const suspendRes = await request(server, 'PATCH', '/api/admin/users/operator_timur', {
+      headers: { Cookie: adminCookie },
+      body: { status: 'suspended' }
+    });
+    assert.strictEqual(suspendRes.status, 200);
+
+    const suspendedLogin = await request(server, 'POST', '/api/login', {
+      body: { nama: 'operator_timur', password: 'Password123!' }
+    });
+    assert.strictEqual(suspendedLogin.status, 403);
+
+    console.log('Semua pengujian lulus (6 kecamatan, sidebar, anti-brute-force, user vs admin RBAC).');
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+}
+
+runTests().catch((error) => {
+  console.error('Pengujian gagal:', error);
+  process.exit(1);
+});

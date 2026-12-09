@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f7f4">
-  <title>Dashboard — Sensorly</title>
+  <title>Dashboard User — Sensorly</title>
   <link rel="stylesheet" href="/css/dashboard.css">
   <script src="/js/dashboard.js" defer></script>
 </head>
-<body>
+<body data-dashboard-role="user">
   <div class="dashboard-shell">
     <header class="dashboard-header">
       <a class="brand" href="/" aria-label="Sensorly, beranda">
@@ -22,7 +22,12 @@
         Sensorly
       </a>
       <div class="header-right">
+        <span class="user-chip">
+          <span id="auth-username">Pengguna</span>
+          <span class="role-badge user" id="auth-role-badge">User</span>
+        </span>
         <a class="home-link" href="/">Beranda</a>
+        <a class="home-link" id="switch-admin-link" href="/dashboard/admin" hidden>Panel Admin</a>
         <button class="logout-button" id="logout-button" type="button">Keluar</button>
       </div>
     </header>
@@ -30,9 +35,9 @@
     <main>
       <section class="dashboard-intro">
         <div>
-          <p class="eyebrow">Pusat pemantauan</p>
-          <h1>Dashboard sensor</h1>
-          <p class="intro-copy">Pantau pembacaan terbaru, tren, dan riwayat sensor berdasarkan wilayah.</p>
+          <p class="eyebrow">Dashboard User · Akses Terbatas</p>
+          <h1>Monitoring Sensor Balikpapan</h1>
+          <p class="intro-copy">Pantau pembacaan terbaru, grafik perkembangan, dan riwayat sensor dari enam kecamatan Balikpapan secara baca-saja.</p>
         </div>
         <div class="intro-meta">
           <span class="connection-dot"></span>
@@ -42,43 +47,46 @@
         </div>
       </section>
 
+      <div class="access-banner user" role="note">
+        <span><strong>Mode User (Akses Terbatas):</strong> Anda dapat melihat status sensor, grafik, dan riwayat pembacaan. Fitur ekspor laporan CSV, penghapusan data, serta peninjauan akun dan log keamanan hanya tersedia pada Dashboard Admin.</span>
+      </div>
+
       <div class="threshold-notice" role="note">
         <strong>Ambang status sementara.</strong>
-        Suhu aman 18–30°C, waspada 16–&lt;18°C atau &gt;30–35°C, selain itu bahaya. Asap dan udara (nilai mentah): ≤100 aman, &gt;100–300 waspada, &gt;300 bahaya; diasumsikan nilai lebih tinggi lebih berisiko. Ini contoh prototipe, bukan standar keselamatan.
+        Suhu aman 18–30°C, waspada 16–&lt;18°C atau &gt;30–35°C, selain itu bahaya. Asap dan udara (nilai mentah): ≤100 aman, &gt;100–300 waspada, &gt;300 bahaya; diasumsikan nilai lebih tinggi lebih berisiko.
       </div>
 
       <section aria-labelledby="regions-title">
         <div class="section-heading">
           <div>
-            <p class="section-kicker">Pilih area</p>
+            <p class="section-kicker">Pilih Kecamatan</p>
             <h2 id="regions-title">Wilayah pemantauan</h2>
           </div>
-          <a class="download-link" id="download-link" href="/api/download">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3"/>
-            </svg>
-            Unduh riwayat
-          </a>
         </div>
+
+        <div class="overview-grid" id="region-overview-grid"></div>
+
         <div class="region-tabs" id="region-tabs" role="tablist" aria-label="Pilih wilayah sensor">
           <button class="region-tab" type="button" role="tab" id="tab-utara" aria-controls="region-panel" aria-selected="true" data-region="Balikpapan Utara">Balikpapan Utara</button>
           <button class="region-tab" type="button" role="tab" id="tab-selatan" aria-controls="region-panel" aria-selected="false" data-region="Balikpapan Selatan" tabindex="-1">Balikpapan Selatan</button>
-          <button class="region-tab" type="button" role="tab" id="tab-kota" aria-controls="region-panel" aria-selected="false" data-region="Balikpapan Kota" tabindex="-1">Balikpapan Kota</button>
-          <button class="region-tab" type="button" role="tab" id="tab-tengah" aria-controls="region-panel" aria-selected="false" data-region="Balikpapan Tengah" tabindex="-1">Balikpapan Tengah</button>
+          <button class="region-tab" type="button" role="tab" id="tab-timur" aria-controls="region-panel" aria-selected="false" data-region="Balikpapan Timur" tabindex="-1">Balikpapan Timur</button>
           <button class="region-tab" type="button" role="tab" id="tab-barat" aria-controls="region-panel" aria-selected="false" data-region="Balikpapan Barat" tabindex="-1">Balikpapan Barat</button>
+          <button class="region-tab" type="button" role="tab" id="tab-tengah" aria-controls="region-panel" aria-selected="false" data-region="Balikpapan Tengah" tabindex="-1">Balikpapan Tengah</button>
+          <button class="region-tab" type="button" role="tab" id="tab-kota" aria-controls="region-panel" aria-selected="false" data-region="Balikpapan Kota" tabindex="-1">Balikpapan Kota</button>
         </div>
       </section>
 
       <section id="region-panel" role="tabpanel" aria-labelledby="tab-utara">
         <div class="region-summary">
           <div>
-            <p class="section-kicker">Wilayah terpilih</p>
+            <p class="section-kicker">Kecamatan Terpilih</p>
             <h2 id="selected-region">Balikpapan Utara</h2>
           </div>
           <div class="status-counts" id="status-counts" aria-live="polite"></div>
         </div>
 
         <div class="dashboard-error" id="dashboard-error" role="alert" hidden></div>
+
         <section class="sensor-section" aria-labelledby="sensor-title">
           <div class="section-heading compact">
             <div>
@@ -153,8 +161,8 @@
     </main>
 
     <footer>
-      <span>Sensorly · Sistem Monitoring Sensor Kelas</span>
-      <span>Ambang status belum dikalibrasi untuk penggunaan keselamatan.</span>
+      <span>Sensorly · Dashboard User (Akses Terbatas)</span>
+      <span>6 Kecamatan Balikpapan · Baca-saja</span>
     </footer>
   </div>
 </body>
