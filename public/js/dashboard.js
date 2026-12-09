@@ -645,7 +645,102 @@ function syncGroupButtons() {
   downloadLink.href = `/api/download?${getQueryParam()}`;
 }
 
-async function loadSelection() {
+const TOAST_DURATION = 10000;
+let toastTimer = null;
+
+function getToastStack() {
+  let stack = document.getElementById('toast-stack');
+  if (!stack) {
+    stack = makeElement('div', 'toast-stack');
+    stack.id = 'toast-stack';
+    stack.setAttribute('aria-live', 'polite');
+    document.body.appendChild(stack);
+  }
+  return stack;
+}
+
+function dismissToast(toast) {
+  if (!toast || !toast.isConnected) return;
+  toast.classList.add('is-leaving');
+  window.setTimeout(() => toast.remove(), 250);
+}
+
+// Popup kondisi wilayah (kanan atas), hilang otomatis 10 detik
+function showStatusPopup(sensors) {
+  const stack = getToastStack();
+  window.clearTimeout(toastTimer);
+  stack.replaceChildren();
+
+  const label = activeSelection === 'ALL' ? 'Semua Kelompok' : activeSelection;
+  const known = sensors
+    .map((sensor) => ({ sensor, status: getOverallStatus(sensor) }))
+    .filter((item) => item.status !== 'neutral');
+
+  let overall = 'neutral';
+  let headline = 'Belum ada data sensor';
+  if (known.length) {
+    overall = known.reduce(
+      (worst, item) => (statusInfo[item.status].priority > statusInfo[worst].priority ? item.status : worst),
+      'safe'
+    );
+    headline = {
+      danger: 'Kondisi BAHAYA',
+      warning: 'Kondisi WASPADA',
+      safe: 'Kondisi AMAN'
+    }[overall];
+  }
+
+  const details = [];
+  known.forEach(({ sensor }) => {
+    metricOrder.forEach((metric) => {
+      const st = classifyMetric(metric, sensor[metric]);
+      if (st === 'warning' || st === 'danger') {
+        const rule = metricRules[metric];
+        details.push({
+          status: st,
+          text: `${sensor.sensor_id || 'Sensor'} · ${rule.label} ${formatValue(sensor[metric], metric === 'asap' || metric === 'udara' ? 0 : 1)} ${rule.unit} (${statusInfo[st].label})`
+        });
+      }
+    });
+  });
+  details.sort((a, b) => statusInfo[b.status].priority - statusInfo[a.status].priority);
+
+  const toast = makeElement('div', `toast ${overall}`);
+  toast.setAttribute('role', overall === 'danger' ? 'alert' : 'status');
+
+  const head = makeElement('div', 'toast-head');
+  head.append(makeElement('span', 'toast-icon', overall === 'safe' ? '✓' : overall === 'neutral' ? '?' : '!'));
+  const titles = makeElement('div', 'toast-titles');
+  titles.append(makeElement('strong', '', headline), makeElement('span', '', label));
+  const close = makeElement('button', 'toast-close', '×');
+  close.type = 'button';
+  close.setAttribute('aria-label', 'Tutup notifikasi');
+  close.addEventListener('click', () => dismissToast(toast));
+  head.append(titles, close);
+  toast.appendChild(head);
+
+  const body = makeElement('div', 'toast-body');
+  if (overall === 'safe') {
+    body.textContent = 'Semua parameter suhu, kelembapan, asap, dan kualitas udara dalam batas aman.';
+  } else if (overall === 'neutral') {
+    body.textContent = 'Belum ada pembacaan sensor yang dapat dinilai untuk pilihan ini.';
+  } else {
+    const list = makeElement('ul');
+    details.slice(0, 4).forEach((item) => list.appendChild(makeElement('li', item.status, item.text)));
+    if (details.length > 4) list.appendChild(makeElement('li', 'more', `+${details.length - 4} parameter lainnya`));
+    body.appendChild(list);
+  }
+  toast.appendChild(body);
+
+  const bar = makeElement('div', 'toast-bar');
+  bar.style.animationDuration = `${TOAST_DURATION}ms`;
+  toast.appendChild(bar);
+
+  stack.appendChild(toast);
+  toastTimer = window.setTimeout(() => dismissToast(toast), TOAST_DURATION);
+}
+
+async function loadSelection(notify = false) {
   syncGroupButtons();
   historyPage = 0;
   requestVersion += 1;
@@ -671,6 +766,7 @@ async function loadSelection() {
     requestAnimationFrame(() => renderChart());
     lastHistoryReload = Date.now();
     setConnection(true);
+    if (notify) showStatusPopup(latestSensors);
     lastUpdated.textContent = new Intl.DateTimeFormat('id-ID', {
       hour: '2-digit',
       minute: '2-digit',
@@ -733,7 +829,7 @@ async function loadSessionInfo() {
 groupButtons.forEach((btn) => {
   btn.addEventListener('click', () => {
     activeSelection = btn.dataset.kelompok;
-    loadSelection();
+    loadSelection(true);
   });
 });
 
