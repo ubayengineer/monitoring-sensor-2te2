@@ -9,6 +9,7 @@ const KELOMPOK_LIST = [
 ];
 
 const metricOrder = ['suhu', 'kelembapan', 'asap', 'udara'];
+const metricShort = { suhu: 'Suhu', kelembapan: 'Lembap', asap: 'Asap', udara: 'Udara' };
 
 const metricRules = {
   suhu: {
@@ -58,6 +59,12 @@ const statusInfo = {
 
 const pageSize = 25;
 
+// ===== Pengaturan realtime =====
+const ACTIVE_TIMEOUT_MS = 60 * 1000;   // sensor dianggap aktif bila data terakhir <= 60 detik
+const POLL_MS = 5000;                  // ambil data terbaru tiap 5 detik
+const HISTORY_RELOAD_MS = 30000;       // muat ulang riwayat/grafik tiap 30 detik
+const TIME_OFFSET_MS = 0;              // koreksi selisih jam server/database (ms), mis. 8 * 3600 * 1000
+
 const menuOpenButton = document.getElementById('menu-open');
 const menuCloseButton = document.getElementById('menu-close');
 const sidebar = document.getElementById('sidebar');
@@ -65,7 +72,8 @@ const sidebarBackdrop = document.getElementById('sidebar-backdrop');
 
 const userBadge = document.getElementById('user-badge');
 const userAvatar = document.getElementById('user-avatar');
-const groupButtons = Array.from(document.querySelectorAll('#region-buttons .region-tab'));
+const groupGrid = document.getElementById('group-grid');
+const allButton = document.querySelector('.all-tab');
 const selectedRegionEl = document.getElementById('selected-region');
 const ringSummaryGrid = document.getElementById('ring-summary-grid');
 const sensorGrid = document.getElementById('sensor-grid');
@@ -84,13 +92,25 @@ const pageLabel = document.getElementById('page-label');
 const previousPageButton = document.getElementById('previous-page');
 const nextPageButton = document.getElementById('next-page');
 const logoutButton = document.getElementById('logout-button');
+const heroRing = document.getElementById('hero-ring');
+const statGroupsActive = document.getElementById('stat-groups-active');
+const statGroupsTotal = document.getElementById('stat-groups-total');
+const statSensors = document.getElementById('stat-sensors');
+const statOffline = document.getElementById('stat-offline');
+const statWarning = document.getElementById('stat-warning');
+const statDanger = document.getElementById('stat-danger');
+const activityList = document.getElementById('activity-list');
 
 let activeSelection = 'ALL'; // 'ALL' atau salah satu nama kelompok di KELOMPOK_LIST
-let latestSensors = [];
+let allSensors = [];         // pembacaan terbaru tiap sensor, semua kelompok
 let historyRecords = [];
 let historyPage = 0;
 let requestVersion = 0;
 let lastHistoryReload = 0;
+let dataLoaded = false;
+let previousGroups = null;
+const activityLog = [];
+const groupRefs = {};
 
 function setMenuOpen(isOpen) {
   if (!menuOpenButton || !menuCloseButton || !sidebar || !sidebarBackdrop) return;
@@ -272,9 +292,260 @@ function renderRingSummary(sensors) {
   });
 }
 
+// ===== Waktu & status keaktifan =====
+function sensorTime(record) {
+  const date = parseSqlDate(record && record.waktu);
+  return date ? date.getTime() + TIME_OFFSET_MS : null;
+}
+
+function ageMs(time) {
+  return time === null || time === undefined ? Infinity : Math.max(0, Date.now() - time);
+}
+
+function isLive(time) {
+  return ageMs(time) <= ACTIVE_TIMEOUT_MS;
+}
+
+function formatAge(time) {
+  if (time === null || time === undefined) return 'belum ada data';
+  const seconds = Math.floor(ageMs(time) / 1000);
+  if (seconds < 5) return 'baru saja';
+  if (seconds < 60) return `${seconds} detik lalu`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes} menit lalu`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} jam lalu`;
+  return `${Math.floor(hours / 24)} hari lalu`;
+}
+
+function shortName(name) {
+  return name.replace(/^Balikpapan\s+/, '');
+}
+
+function worstStatus(statuses) {
+  const known = statuses.filter((s) => s !== 'neutral');
+  if (!known.length) return 'neutral';
+  return known.reduce((worst, st) => (statusInfo[st].priority > statusInfo[worst].priority ? st : worst), 'safe');
+}
+
+function computeGroup(name) {
+  const sensors = allSensors.filter((s) => s.wilayah === name);
+  const times = sensors.map(sensorTime).filter((t) => t !== null);
+  const lastTime = times.length ? Math.max(...times) : null;
+  const liveSensors = sensors.filter((s) => isLive(sensorTime(s)));
+  const basis = liveSensors.length ? liveSensors : sensors;
+
+  const avg = {};
+  metricOrder.forEach((metric) => {
+    const values = basis.map((s) => toFiniteNumber(s[metric])).filter((n) => n !== null);
+    avg[metric] = values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
+  });
+
+  return {
+    name,
+    sensors,
+    total: sensors.length,
+    liveCount: liveSensors.length,
+    active: liveSensors.length > 0,
+    lastTime,
+    avg,
+    status: worstStatus(basis.map(getOverallStatus))
+  };
+}
+
+// ===== Kartu kelompok =====
+function buildGroupCards() {
+  groupGrid.replaceChildren();
+
+  KELOMPOK_LIST.forEach((name) => {
+    const card = makeElement('button', 'group-card');
+    card.type = 'button';
+    card.dataset.kelompok = name;
+    card.dataset.state = 'loading';
+    card.dataset.status = 'neutral';
+    card.setAttribute('aria-pressed', 'false');
+
+    const head = makeElement('div', 'group-head');
+    const titles = makeElement('div', 'group-titles');
+    titles.append(makeElement('span', 'group-region', 'Balikpapan'), makeElement('h3', 'group-name', shortName(name)));
+    const badge = makeElement('span', 'live-badge wait');
+    const badgeText = makeElement('span', '', 'Memuat');
+    badge.appendChild(badgeText);
+    head.append(titles, badge);
+
+    const age = makeElement('p', 'group-age', 'Memuat data...');
+
+    const tiles = makeElement('div', 'metric-tiles');
+    const tileRefs = {};
+    metricOrder.forEach((metric) => {
+      const tile = makeElement('div', 'metric-tile');
+      tile.dataset.status = 'neutral';
+      const label = makeElement('span', 'metric-label', metricShort[metric]);
+      const valueRow = makeElement('div', 'metric-value-row');
+      const value = makeElement('strong', 'metric-value', '—');
+      const unit = makeElement('small', 'metric-unit', metricRules[metric].unit);
+      valueRow.append(value, unit);
+      const track = makeElement('div', 'metric-track');
+      const bar = makeElement('div', 'metric-bar');
+      track.appendChild(bar);
+      tile.append(label, valueRow, track);
+      tiles.appendChild(tile);
+      tileRefs[metric] = { tile, value, bar };
+    });
+
+    const foot = makeElement('div', 'group-foot');
+    const pill = makeElement('span', 'status-pill neutral', 'Memuat');
+    const sensors = makeElement('span', 'group-sensors', '—');
+    foot.append(pill, sensors);
+
+    card.append(head, age, tiles, foot);
+    card.addEventListener('click', () => selectGroup(name, true));
+    groupGrid.appendChild(card);
+
+    groupRefs[name] = { card, badge, badgeText, age, tiles: tileRefs, pill, sensors };
+  });
+}
+
+function setTextWithFlash(element, text) {
+  if (element.textContent === text) return;
+  element.textContent = text;
+  element.classList.remove('tick');
+  void element.offsetWidth; // mulai ulang animasi
+  element.classList.add('tick');
+}
+
+function updateGroupCard(group) {
+  const ref = groupRefs[group.name];
+  if (!ref) return;
+
+  const state = !dataLoaded ? 'loading' : group.total === 0 ? 'empty' : group.active ? 'active' : 'offline';
+  const status = state === 'active' ? group.status : 'neutral';
+
+  ref.card.dataset.state = state;
+  ref.card.dataset.status = status;
+  ref.badge.className = `live-badge ${state === 'active' ? 'on' : state === 'offline' ? 'off' : 'wait'}`;
+  ref.badgeText.textContent = { loading: 'Memuat', empty: 'Belum ada data', active: 'Aktif', offline: 'Tidak aktif' }[state];
+
+  ref.age.textContent = state === 'loading'
+    ? 'Memuat data...'
+    : state === 'empty'
+      ? 'Belum pernah mengirim data'
+      : `Data terakhir ${formatAge(group.lastTime)}`;
+
+  metricOrder.forEach((metric) => {
+    const tileRef = ref.tiles[metric];
+    const value = group.avg[metric];
+    const digits = metric === 'suhu' || metric === 'kelembapan' ? 1 : 0;
+    setTextWithFlash(tileRef.value, value === null ? '—' : formatValue(value, digits));
+    tileRef.tile.dataset.status = value === null ? 'neutral' : classifyMetric(metric, value);
+    tileRef.bar.style.width = `${value === null ? 0 : computePercent(metric, value)}%`;
+  });
+
+  ref.pill.className = `status-pill ${status}`;
+  ref.pill.textContent = state === 'active'
+    ? statusInfo[group.status].label
+    : state === 'offline'
+      ? 'Terputus'
+      : state === 'empty'
+        ? 'Menunggu data'
+        : 'Memuat';
+  ref.sensors.textContent = group.total ? `${group.liveCount}/${group.total} sensor aktif` : '—';
+}
+
+function updateHero(groups) {
+  const activeGroups = groups.filter((g) => g.active);
+  const totalSensors = groups.reduce((sum, g) => sum + g.total, 0);
+  const liveSensors = groups.reduce((sum, g) => sum + g.liveCount, 0);
+
+  statGroupsActive.textContent = String(activeGroups.length);
+  statGroupsTotal.textContent = `/ ${groups.length}`;
+  heroRing.style.setProperty('--progress', `${(activeGroups.length / groups.length) * 100}%`);
+  heroRing.setAttribute('aria-label', `${activeGroups.length} dari ${groups.length} kelompok aktif`);
+  statSensors.textContent = `${liveSensors}/${totalSensors}`;
+  statOffline.textContent = String(groups.length - activeGroups.length);
+  statWarning.textContent = String(activeGroups.filter((g) => g.status === 'warning').length);
+  statDanger.textContent = String(activeGroups.filter((g) => g.status === 'danger').length);
+}
+
+// ===== Aktivitas realtime =====
+function addActivity(kind, text) {
+  activityLog.unshift({ kind, text, time: new Date() });
+  if (activityLog.length > 8) activityLog.pop();
+  renderActivity();
+}
+
+function renderActivity() {
+  activityList.replaceChildren();
+  if (!activityLog.length) {
+    activityList.appendChild(makeElement('li', 'activity-empty', 'Belum ada perubahan status.'));
+    return;
+  }
+  const fmt = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  activityLog.forEach((item) => {
+    const li = makeElement('li', `activity-item ${item.kind}`);
+    li.append(makeElement('span', 'activity-dot'), makeElement('span', 'activity-text', item.text), makeElement('time', '', fmt.format(item.time)));
+    activityList.appendChild(li);
+  });
+}
+
+function detectTransitions(groups) {
+  if (previousGroups) {
+    groups.forEach((group) => {
+      const before = previousGroups[group.name];
+      if (!before) return;
+      const label = shortName(group.name);
+      if (before.active && !group.active) {
+        addActivity('offline', `${label} tidak aktif — tidak ada data baru`);
+      } else if (!before.active && group.active) {
+        addActivity('online', `${label} kembali aktif`);
+      } else if (group.active && before.status !== group.status && group.status !== 'neutral') {
+        const kind = group.status === 'safe' ? 'online' : group.status;
+        addActivity(kind, `${label} berubah menjadi ${statusInfo[group.status].label.toLowerCase()}`);
+      }
+    });
+  }
+  previousGroups = {};
+  groups.forEach((g) => { previousGroups[g.name] = { active: g.active, status: g.status }; });
+}
+
+function evaluateGroups() {
+  const groups = KELOMPOK_LIST.map(computeGroup);
+  groups.forEach(updateGroupCard);
+  updateHero(groups);
+  if (dataLoaded) detectTransitions(groups);
+}
+
+// Perbarui teks "x detik lalu" dan lencana aktif pada kartu sensor tiap detik
+function refreshLiveLabels() {
+  document.querySelectorAll('[data-live-time]').forEach((badge) => {
+    const raw = badge.dataset.liveTime;
+    const time = raw === '' ? null : Number(raw);
+    const live = isLive(time);
+    badge.className = `live-badge ${live ? 'on' : 'off'}`;
+    const text = badge.querySelector('span');
+    if (text) text.textContent = live ? 'Aktif' : 'Tidak aktif';
+    const card = badge.closest('.sensor-card');
+    if (card) card.classList.toggle('is-offline', !live);
+  });
+
+  document.querySelectorAll('[data-age-time]').forEach((el) => {
+    const raw = el.dataset.ageTime;
+    const time = raw === '' ? null : Number(raw);
+    el.textContent = `${formatAge(time)} · ${formatDate(el.dataset.ageRaw)}`;
+  });
+}
+
+// ===== Detail kelompok terpilih =====
+function getSelectedSensors() {
+  return activeSelection === 'ALL' ? allSensors : allSensors.filter((s) => s.wilayah === activeSelection);
+}
+
 function renderCounts(sensors) {
-  const counts = { safe: 0, warning: 0, danger: 0, neutral: 0 };
-  sensors.forEach((sensor) => { counts[getOverallStatus(sensor)] += 1; });
+  const counts = { safe: 0, warning: 0, danger: 0, neutral: 0, offline: 0 };
+  sensors.forEach((sensor) => {
+    if (!isLive(sensorTime(sensor))) counts.offline += 1;
+    else counts[getOverallStatus(sensor)] += 1;
+  });
 
   const container = document.getElementById('status-counts');
   container.replaceChildren();
@@ -284,39 +555,52 @@ function renderCounts(sensors) {
   if (counts.neutral) {
     container.appendChild(makeElement('span', 'count-pill neutral', `Data tidak lengkap: ${counts.neutral}`));
   }
+  container.appendChild(makeElement('span', 'count-pill neutral', `Tidak aktif: ${counts.offline}`));
 }
 
 function renderSensors(sensors) {
   sensorGrid.replaceChildren();
   sensorGrid.setAttribute('aria-busy', 'false');
-  renderRingSummary(sensors);
+  const live = sensors.filter((s) => isLive(sensorTime(s)));
+  renderRingSummary(live.length ? live : sensors);
   renderCounts(sensors);
 
   if (!sensors.length) {
     const label = activeSelection === 'ALL' ? 'Semua Kelompok' : activeSelection;
-    sensorGrid.appendChild(makeElement(
-      'div',
-      'empty-state',
-      `Belum ada data sensor untuk ${label}.`
-    ));
+    sensorGrid.appendChild(makeElement('div', 'empty-state', `Belum ada data sensor untuk ${label}.`));
     return;
   }
 
   sensors.forEach((sensor) => {
-    const card = makeElement('article', 'sensor-card');
+    const time = sensorTime(sensor);
+    const isOn = isLive(time);
+    const card = makeElement('article', `sensor-card${isOn ? '' : ' is-offline'}`);
     const header = makeElement('div', 'sensor-card-header');
-    const details = makeElement('div');
+    const details = makeElement('div', 'sensor-details');
     const name = makeElement('div', 'sensor-id', `${sensor.wilayah || 'Wilayah'} · ${sensor.sensor_id || 'Sensor'}`);
-    const date = makeElement('div', 'sensor-time', `Terakhir dibaca ${formatDate(sensor.waktu)}`);
-    const status = getOverallStatus(sensor);
-    const gauges = makeElement('div', 'gauge-grid');
+    const date = makeElement('div', 'sensor-time');
+    date.dataset.ageTime = time === null ? '' : String(time);
+    date.dataset.ageRaw = sensor.waktu || '';
+    date.textContent = `${formatAge(time)} · ${formatDate(sensor.waktu)}`;
 
+    const badge = makeElement('span', `live-badge ${isOn ? 'on' : 'off'}`);
+    badge.dataset.liveTime = time === null ? '' : String(time);
+    badge.appendChild(makeElement('span', '', isOn ? 'Aktif' : 'Tidak aktif'));
+
+    const side = makeElement('div', 'sensor-side');
+    side.append(badge, createStatusPill(getOverallStatus(sensor)));
+
+    const gauges = makeElement('div', 'gauge-grid');
     details.append(name, date);
-    header.append(details, createStatusPill(status));
+    header.append(details, side);
     metricOrder.forEach((metric) => gauges.appendChild(createGauge(metric, sensor[metric])));
     card.append(header, gauges);
     sensorGrid.appendChild(card);
   });
+}
+
+function renderDetail() {
+  renderSensors(getSelectedSensors());
 }
 
 const MAX_CHART_POINTS = 40;
@@ -633,18 +917,6 @@ function getQueryParam() {
   return `kelompok=${encodeURIComponent(activeSelection)}`;
 }
 
-function syncGroupButtons() {
-  groupButtons.forEach((btn) => {
-    const isSelected = btn.dataset.kelompok === activeSelection;
-    btn.classList.toggle('is-selected', isSelected);
-    btn.setAttribute('aria-pressed', String(isSelected));
-  });
-  selectedRegionEl.textContent = activeSelection === 'ALL'
-    ? 'Semua Kelompok'
-    : activeSelection;
-  downloadLink.href = `/api/download?${getQueryParam()}`;
-}
-
 const TOAST_DURATION = 10000;
 let toastTimer = null;
 
@@ -672,22 +944,23 @@ function showStatusPopup(sensors) {
   stack.replaceChildren();
 
   const label = activeSelection === 'ALL' ? 'Semua Kelompok' : activeSelection;
-  const known = sensors
+  const live = sensors.filter((s) => isLive(sensorTime(s)));
+  const known = live
     .map((sensor) => ({ sensor, status: getOverallStatus(sensor) }))
     .filter((item) => item.status !== 'neutral');
 
   let overall = 'neutral';
   let headline = 'Belum ada data sensor';
-  if (known.length) {
-    overall = known.reduce(
-      (worst, item) => (statusInfo[item.status].priority > statusInfo[worst].priority ? item.status : worst),
-      'safe'
-    );
-    headline = {
-      danger: 'Kondisi BAHAYA',
-      warning: 'Kondisi WASPADA',
-      safe: 'Kondisi AMAN'
-    }[overall];
+  let note = 'Belum ada pembacaan sensor yang dapat dinilai untuk pilihan ini.';
+
+  if (sensors.length && !live.length) {
+    const times = sensors.map(sensorTime).filter((t) => t !== null);
+    headline = 'Sensor TIDAK AKTIF';
+    note = `Tidak ada data baru. Data terakhir ${formatAge(times.length ? Math.max(...times) : null)}.`;
+  } else if (known.length) {
+    overall = worstStatus(known.map((item) => item.status));
+    headline = { danger: 'Kondisi BAHAYA', warning: 'Kondisi WASPADA', safe: 'Kondisi AMAN' }[overall];
+    note = 'Semua parameter suhu, kelembapan, asap, dan kualitas udara dalam batas aman.';
   }
 
   const details = [];
@@ -709,9 +982,10 @@ function showStatusPopup(sensors) {
   toast.setAttribute('role', overall === 'danger' ? 'alert' : 'status');
 
   const head = makeElement('div', 'toast-head');
-  head.append(makeElement('span', 'toast-icon', overall === 'safe' ? '✓' : overall === 'neutral' ? '?' : '!'));
+  head.append(makeElement('span', 'toast-icon', overall === 'safe' ? '✓' : overall === 'neutral' ? '–' : '!'));
   const titles = makeElement('div', 'toast-titles');
-  titles.append(makeElement('strong', '', headline), makeElement('span', '', label));
+  const subtitle = sensors.length ? `${label} · ${live.length}/${sensors.length} sensor aktif` : label;
+  titles.append(makeElement('strong', '', headline), makeElement('span', '', subtitle));
   const close = makeElement('button', 'toast-close', '×');
   close.type = 'button';
   close.setAttribute('aria-label', 'Tutup notifikasi');
@@ -720,15 +994,13 @@ function showStatusPopup(sensors) {
   toast.appendChild(head);
 
   const body = makeElement('div', 'toast-body');
-  if (overall === 'safe') {
-    body.textContent = 'Semua parameter suhu, kelembapan, asap, dan kualitas udara dalam batas aman.';
-  } else if (overall === 'neutral') {
-    body.textContent = 'Belum ada pembacaan sensor yang dapat dinilai untuk pilihan ini.';
-  } else {
+  if (details.length) {
     const list = makeElement('ul');
     details.slice(0, 4).forEach((item) => list.appendChild(makeElement('li', item.status, item.text)));
     if (details.length > 4) list.appendChild(makeElement('li', 'more', `+${details.length - 4} parameter lainnya`));
     body.appendChild(list);
+  } else {
+    body.textContent = note;
   }
   toast.appendChild(body);
 
@@ -740,77 +1012,84 @@ function showStatusPopup(sensors) {
   toastTimer = window.setTimeout(() => dismissToast(toast), TOAST_DURATION);
 }
 
-async function loadSelection(notify = false) {
-  syncGroupButtons();
+function syncSelectionUI() {
+  const buttons = [allButton, ...KELOMPOK_LIST.map((name) => groupRefs[name].card)];
+  buttons.forEach((btn) => {
+    const isSelected = btn.dataset.kelompok === activeSelection;
+    btn.classList.toggle('is-selected', isSelected);
+    btn.setAttribute('aria-pressed', String(isSelected));
+  });
+  selectedRegionEl.textContent = activeSelection === 'ALL' ? 'Semua Kelompok' : activeSelection;
+  downloadLink.href = `/api/download?${getQueryParam()}`;
+}
+
+function selectGroup(name, notify) {
+  activeSelection = name;
   historyPage = 0;
+  syncSelectionUI();
+  renderDetail();
+  if (notify && dataLoaded) showStatusPopup(getSelectedSensors());
+  loadHistory();
+}
+
+function stampUpdated() {
+  lastUpdated.textContent = new Intl.DateTimeFormat('id-ID', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit'
+  }).format(new Date());
+}
+
+async function loadHistory(silent = false) {
   requestVersion += 1;
   const currentRequest = requestVersion;
 
-  dashboardError.hidden = true;
-  sensorGrid.setAttribute('aria-busy', 'true');
-  sensorGrid.replaceChildren(makeElement('div', 'empty-state', 'Memuat pembacaan sensor...'));
-  historyBody.replaceChildren();
+  if (!silent) {
+    dashboardError.hidden = true;
+    historyRecords = [];
+    historyBody.replaceChildren();
+    const row = makeElement('tr');
+    const cell = makeElement('td', 'table-empty', 'Memuat riwayat...');
+    cell.colSpan = 8;
+    row.appendChild(cell);
+    historyBody.appendChild(row);
+  }
 
   try {
-    const query = getQueryParam();
-    const [sensors, records] = await Promise.all([
-      fetchJson(`/api/sensor?${query}`),
-      fetchJson(`/api/history?${query}`)
-    ]);
+    const records = await fetchJson(`/api/history?${getQueryParam()}`);
     if (currentRequest !== requestVersion) return;
-
-    latestSensors = Array.isArray(sensors) ? sensors : [];
     historyRecords = Array.isArray(records) ? records : [];
-    renderSensors(latestSensors);
     renderHistory();
     requestAnimationFrame(() => renderChart());
     lastHistoryReload = Date.now();
-    setConnection(true);
-    if (notify) showStatusPopup(latestSensors);
-    lastUpdated.textContent = new Intl.DateTimeFormat('id-ID', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit'
-    }).format(new Date());
   } catch (error) {
-    if (currentRequest !== requestVersion) return;
-    sensorGrid.setAttribute('aria-busy', 'false');
-    sensorGrid.replaceChildren(makeElement('div', 'empty-state', 'Data belum dapat dimuat. Periksa koneksi dan database.'));
+    if (currentRequest !== requestVersion || silent) return;
     historyBody.replaceChildren();
     renderChart();
-    dashboardError.textContent = error.message || 'Terjadi kesalahan saat memuat dashboard.';
+    dashboardError.textContent = error.message || 'Terjadi kesalahan saat memuat riwayat.';
     dashboardError.hidden = false;
-    setConnection(false);
   }
 }
 
 async function refreshLatest() {
-  if (document.hidden) return;
-  const currentRequest = requestVersion;
   try {
-    const query = getQueryParam();
-    const sensors = await fetchJson(`/api/sensor?${query}`);
-    if (currentRequest !== requestVersion) return;
-    latestSensors = Array.isArray(sensors) ? sensors : [];
-    renderSensors(latestSensors);
+    const sensors = await fetchJson(`/api/sensor?kelompok=${encodeURIComponent(KELOMPOK_LIST.join(','))}`);
+    allSensors = Array.isArray(sensors) ? sensors : [];
+    const firstLoad = !dataLoaded;
+    dataLoaded = true;
+    evaluateGroups();
+    renderDetail();
     setConnection(true);
-    lastUpdated.textContent = new Intl.DateTimeFormat('id-ID', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit'
-    }).format(new Date());
-
-    if (Date.now() - lastHistoryReload >= 60000) {
-      const records = await fetchJson(`/api/history?${query}`);
-      if (currentRequest !== requestVersion) return;
-      historyRecords = Array.isArray(records) ? records : [];
-      renderHistory();
-      requestAnimationFrame(() => renderChart());
-      lastHistoryReload = Date.now();
-    }
+    stampUpdated();
+    if (!firstLoad && Date.now() - lastHistoryReload >= HISTORY_RELOAD_MS) loadHistory(true);
   } catch (error) {
-    if (currentRequest !== requestVersion) return;
     setConnection(false);
+    if (!dataLoaded) {
+      sensorGrid.setAttribute('aria-busy', 'false');
+      sensorGrid.replaceChildren(makeElement('div', 'empty-state', 'Data belum dapat dimuat. Periksa koneksi dan database.'));
+      dashboardError.textContent = error.message || 'Terjadi kesalahan saat memuat dashboard.';
+      dashboardError.hidden = false;
+    }
   }
 }
 
@@ -826,12 +1105,7 @@ async function loadSessionInfo() {
   }
 }
 
-groupButtons.forEach((btn) => {
-  btn.addEventListener('click', () => {
-    activeSelection = btn.dataset.kelompok;
-    loadSelection(true);
-  });
-});
+allButton.addEventListener('click', () => selectGroup('ALL', true));
 
 chartMetric.addEventListener('change', () => requestAnimationFrame(() => renderChart()));
 
@@ -869,6 +1143,19 @@ logoutButton.addEventListener('click', async () => {
   }
 });
 
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) refreshLatest();
+});
+
+buildGroupCards();
+evaluateGroups();
+syncSelectionUI();
 loadSessionInfo();
-loadSelection();
-window.setInterval(refreshLatest, 10000);
+refreshLatest();
+loadHistory();
+window.setInterval(refreshLatest, POLL_MS);
+// Tiap detik: perbarui "x detik lalu" dan deteksi sensor yang berhenti mengirim
+window.setInterval(() => {
+  evaluateGroups();
+  refreshLiveLabels();
+}, 1000);

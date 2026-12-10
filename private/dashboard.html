@@ -35,39 +35,70 @@
     </header>
 
     <main>
-      <section class="dashboard-title-row">
-        <h1>Dashboard sensor</h1>
-        <div class="live-chip" role="status">
-          <span class="connection-dot"></span>
-          <span id="connection-label">Menghubungkan...</span>
-          <span class="meta-separator">·</span>
-          <time id="last-updated">—</time>
+      <section class="hero" aria-labelledby="page-title">
+        <svg class="hero-wave" viewBox="0 0 2400 80" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 40 Q75 0 150 40 T300 40 T450 40 T600 40 T750 40 T900 40 T1050 40 T1200 40 T1350 40 T1500 40 T1650 40 T1800 40 T1950 40 T2100 40 T2250 40 T2400 40" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M0 40 Q75 0 150 40 T300 40 T450 40 T600 40 T750 40 T900 40 T1050 40 T1200 40 T1350 40 T1500 40 T1650 40 T1800 40 T1950 40 T2100 40 T2250 40 T2400 40" fill="none" stroke="currentColor" stroke-width="1.2" transform="translate(75 14)"/>
+        </svg>
+
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-dot"></span>Monitoring realtime</p>
+          <h1 id="page-title">Dashboard sensor</h1>
+          <p class="hero-sub">Pantau kondisi dan status keaktifan sensor setiap kelompok wilayah Balikpapan secara langsung.</p>
+          <div class="live-chip" role="status">
+            <span class="connection-dot"></span>
+            <span id="connection-label">Menghubungkan...</span>
+            <span class="meta-separator">·</span>
+            <time id="last-updated">—</time>
+          </div>
+        </div>
+
+        <div class="hero-stats" aria-live="polite">
+          <div class="hero-ring-wrap">
+            <div class="hero-ring" id="hero-ring" role="img" aria-label="Jumlah kelompok aktif">
+              <div class="hero-ring-inner">
+                <div><strong id="stat-groups-active">0</strong><span id="stat-groups-total">/ 7</span></div>
+              </div>
+            </div>
+            <span class="hero-ring-label">Kelompok aktif</span>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-tile"><span>Sensor aktif</span><strong id="stat-sensors">0/0</strong></div>
+            <div class="stat-tile offline"><span>Tidak aktif</span><strong id="stat-offline">0</strong></div>
+            <div class="stat-tile warning"><span>Waspada</span><strong id="stat-warning">0</strong></div>
+            <div class="stat-tile danger"><span>Bahaya</span><strong id="stat-danger">0</strong></div>
+          </div>
         </div>
       </section>
 
-      <section class="area-selector-card" aria-labelledby="regions-title">
-        <div class="section-heading">
+      <section class="groups-section" aria-labelledby="groups-title">
+        <div class="section-heading groups-heading">
           <div>
-            <p class="section-kicker">Pilih area</p>
-            <h2 id="regions-title">Kelompok wilayah pemantauan</h2>
+            <p class="section-kicker">Status kelompok</p>
+            <h2 id="groups-title">Kelompok wilayah pemantauan</h2>
           </div>
-          <a class="download-link" id="download-link" href="/api/download">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3"/>
-            </svg>
-            Unduh riwayat
-          </a>
+          <div class="heading-actions">
+            <button class="region-tab all-tab is-selected" type="button" aria-pressed="true" data-kelompok="ALL">Semua Kelompok</button>
+            <a class="download-link" id="download-link" href="/api/download">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3"/>
+              </svg>
+              Unduh riwayat
+            </a>
+          </div>
         </div>
 
-        <div class="region-tabs" id="region-buttons" role="group" aria-label="Pilih kelompok wilayah sensor">
-          <button class="region-tab is-selected" type="button" aria-pressed="true" data-kelompok="ALL">Semua Kelompok</button>
-          <button class="region-tab" type="button" aria-pressed="false" data-kelompok="Balikpapan Utara 1">Balikpapan Utara 1</button>
-          <button class="region-tab" type="button" aria-pressed="false" data-kelompok="Balikpapan Utara 2">Balikpapan Utara 2</button>
-          <button class="region-tab" type="button" aria-pressed="false" data-kelompok="Balikpapan Selatan">Balikpapan Selatan</button>
-          <button class="region-tab" type="button" aria-pressed="false" data-kelompok="Balikpapan Tengah">Balikpapan Tengah</button>
-          <button class="region-tab" type="button" aria-pressed="false" data-kelompok="Balikpapan Barat">Balikpapan Barat</button>
-          <button class="region-tab" type="button" aria-pressed="false" data-kelompok="Balikpapan Kota 1">Balikpapan Kota 1</button>
-          <button class="region-tab" type="button" aria-pressed="false" data-kelompok="Balikpapan Kota 2">Balikpapan Kota 2</button>
+        <p class="groups-hint">Klik kartu kelompok untuk melihat detail. Sensor dianggap aktif jika mengirim data dalam 1 menit terakhir.</p>
+        <div class="group-grid" id="group-grid" role="group" aria-label="Pilih kelompok wilayah sensor"></div>
+
+        <div class="activity-card" aria-labelledby="activity-title">
+          <div class="activity-head">
+            <h3 id="activity-title">Aktivitas realtime</h3>
+            <span class="activity-hint">Perubahan status sejak halaman dibuka</span>
+          </div>
+          <ul class="activity-list" id="activity-list" aria-live="polite">
+            <li class="activity-empty">Belum ada perubahan status.</li>
+          </ul>
         </div>
       </section>
 
