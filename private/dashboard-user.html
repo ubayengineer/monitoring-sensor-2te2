@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f4">
+  <title>Dashboard User — Sensorly</title>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <script src="/js/dashboard.js" defer></script>
+</head>
+<body data-dashboard-role="user">
+  <div class="dashboard-shell">
+    <header class="dashboard-header">
+      <a class="brand" href="/" aria-label="Sensorly, beranda">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v3m0 12v3M5.64 5.64l2.12 2.12m8.48 8.48 2.12 2.12M3 12h3m12 0h3M5.64 18.36l2.12-2.12m8.48-8.48 2.12-2.12"/>
+            <circle cx="12" cy="12" r="4"/>
+            <circle cx="12" cy="12" r="1" fill="currentColor"/>
+          </svg>
+        </span>
+        Sensorly
+      </a>
+      <div class="header-right">
+        <span class="user-chip">
+          <span id="auth-username">Pengguna</span>
+          <span class="role-badge user" id="auth-role-badge">User</span>
+        </span>
+        <a class="home-link" href="/">Beranda</a>
+        <a class="home-link" id="switch-admin-link" href="/dashboard/admin" hidden>Panel Admin</a>
+        <button class="logout-button" id="logout-button" type="button">Keluar</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="dashboard-intro">
+        <div>
+          <p class="eyebrow">Dashboard User · Akses Terbatas</p>
+          <h1>Monitoring Sensor Balikpapan</h1>
+          <p class="intro-copy">Pantau pembacaan terbaru, grafik perkembangan, dan riwayat sensor dari enam kecamatan Balikpapan secara baca-saja.</p>
+        </div>
+        <div class="intro-meta">
+          <span class="connection-dot"></span>
+          <span id="connection-label">Menghubungkan...</span>
+          <span class="meta-separator">·</span>
+          <span>Diperbarui <time id="last-updated">—</time></span>
+        </div>
+      </section>
+
+      <div class="access-banner user" role="note">
+        <span><strong>Mode User (Akses Terbatas):</strong> Anda dapat melihat status sensor, grafik, dan riwayat pembacaan. Fitur ekspor laporan CSV, penghapusan data, serta peninjauan akun dan log keamanan hanya tersedia pada Dashboard Admin.</span>
+      </div>
+
+      <div class="threshold-notice" role="note">
+        <strong>Ambang status sementara.</strong>
+        Suhu aman 18–30°C, waspada 16–&lt;18°C atau &gt;30–35°C, selain itu bahaya. Asap dan udara (nilai mentah): ≤100 aman, &gt;100–300 waspada, &gt;300 bahaya; diasumsikan nilai lebih tinggi lebih berisiko.
+      </div>
+
+      <section aria-labelledby="regions-title">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">Pilih Kecamatan</p>
+            <h2 id="regions-title">Wilayah pemantauan</h2>
+          </div>
+        </div>
+
+        <div class="overview-grid" id="region-overview-grid"></div>
+
+        <div class="region-tabs" id="region-tabs" role="tablist" aria-label="Pilih wilayah sensor">
+          <button class="region-tab" type="button" role="tab" id="tab-utara" aria-controls="region-panel" aria-selected="true" data-region="Balikpapan Utara">Balikpapan Utara</button>
+          <button class="region-tab" type="button" role="tab" id="tab-selatan" aria-controls="region-panel" aria-selected="false" data-region="Balikpapan Selatan" tabindex="-1">Balikpapan Selatan</button>
+          <button class="region-tab" type="button" role="tab" id="tab-timur" aria-controls="region-panel" aria-selected="false" data-region="Balikpapan Timur" tabindex="-1">Balikpapan Timur</button>
+          <button class="region-tab" type="button" role="tab" id="tab-barat" aria-controls="region-panel" aria-selected="false" data-region="Balikpapan Barat" tabindex="-1">Balikpapan Barat</button>
+          <button class="region-tab" type="button" role="tab" id="tab-tengah" aria-controls="region-panel" aria-selected="false" data-region="Balikpapan Tengah" tabindex="-1">Balikpapan Tengah</button>
+          <button class="region-tab" type="button" role="tab" id="tab-kota" aria-controls="region-panel" aria-selected="false" data-region="Balikpapan Kota" tabindex="-1">Balikpapan Kota</button>
+        </div>
+      </section>
+
+      <section id="region-panel" role="tabpanel" aria-labelledby="tab-utara">
+        <div class="region-summary">
+          <div>
+            <p class="section-kicker">Kecamatan Terpilih</p>
+            <h2 id="selected-region">Balikpapan Utara</h2>
+          </div>
+          <div class="status-counts" id="status-counts" aria-live="polite"></div>
+        </div>
+
+        <div class="dashboard-error" id="dashboard-error" role="alert" hidden></div>
+
+        <section class="sensor-section" aria-labelledby="sensor-title">
+          <div class="section-heading compact">
+            <div>
+              <p class="section-kicker">Pembacaan terkini</p>
+              <h2 id="sensor-title">Parameter sensor</h2>
+            </div>
+          </div>
+          <div class="sensor-grid" id="sensor-grid" aria-live="polite" aria-busy="true">
+            <div class="empty-state">Memuat pembacaan sensor...</div>
+          </div>
+        </section>
+
+        <section class="chart-section" aria-labelledby="chart-title">
+          <div class="section-heading compact chart-heading">
+            <div>
+              <p class="section-kicker">Perkembangan data</p>
+              <h2 id="chart-title">Grafik sensor</h2>
+            </div>
+            <label class="metric-select-label" for="chart-metric">Parameter
+              <select id="chart-metric">
+                <option value="suhu">Suhu</option>
+                <option value="asap">Asap</option>
+                <option value="udara">Udara</option>
+              </select>
+            </label>
+          </div>
+          <div class="chart-card">
+            <div class="chart-legend" id="chart-legend"></div>
+            <div class="chart-wrap">
+              <canvas id="history-chart" role="img" aria-label="Grafik riwayat pembacaan sensor"></canvas>
+            </div>
+            <p class="chart-empty" id="chart-empty" hidden>Belum ada riwayat sensor untuk wilayah ini.</p>
+          </div>
+        </section>
+
+        <section class="history-section" aria-labelledby="history-title">
+          <div class="section-heading compact">
+            <div>
+              <p class="section-kicker">Semua rekaman</p>
+              <h2 id="history-title">Riwayat sensor</h2>
+            </div>
+            <span class="record-count" id="record-count">0 rekaman</span>
+          </div>
+          <div class="table-card">
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Waktu</th>
+                    <th>Sensor</th>
+                    <th>Suhu</th>
+                    <th>Asap</th>
+                    <th>Udara</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="history-body">
+                  <tr><td class="table-empty" colspan="6">Memuat riwayat...</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-pagination">
+              <span id="page-label">Halaman 1</span>
+              <div>
+                <button id="previous-page" type="button" disabled>Sebelumnya</button>
+                <button id="next-page" type="button" disabled>Berikutnya</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <footer>
+      <span>Sensorly · Dashboard User (Akses Terbatas)</span>
+      <span>6 Kecamatan Balikpapan · Baca-saja</span>
+    </footer>
+  </div>
+</body>
+</html>

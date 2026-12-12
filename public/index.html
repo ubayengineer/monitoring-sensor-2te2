@@ -3,88 +3,211 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f8f9">
-  <meta name="description" content="Sensor 2TE2 memantau suhu, kelembapan, kualitas udara, dan asap dari sensor yang terpasang di Balikpapan.">
-  <title>Sensor 2TE2</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a2433'/%3E%3Cpath d='M4 17h5l3-8 5 14 3-6h8' fill='none' stroke='%23f2b134' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#eff3f5">
+  <title>Dashboard — Sensor 2TE2</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-  <link rel="stylesheet" href="css/styles.css">
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-  <script defer src="js/peta.js"></script>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <script src="/js/dashboard.js" defer></script>
 </head>
 <body>
-  <div class="page-shell">
-    <header class="topbar">
-      <a class="brand" href="/" aria-label="Sensor 2TE2, beranda">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 3v3m0 12v3M5.64 5.64l2.12 2.12m8.48 8.48 2.12 2.12M3 12h3m12 0h3M5.64 18.36l2.12-2.12m8.48-8.48 2.12-2.12"/>
-            <circle cx="12" cy="12" r="4"/>
-            <circle cx="12" cy="12" r="1" fill="currentColor"/>
+  <div class="dashboard-shell">
+    <header class="dashboard-header">
+      <div class="topbar-inner">
+        <a class="brand" href="/" aria-label="Sensor 2TE2">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v3m0 12v3M5.64 5.64l2.12 2.12m8.48 8.48 2.12 2.12M3 12h3m12 0h3M5.64 18.36l2.12-2.12m8.48-8.48 2.12-2.12"/>
+              <circle cx="12" cy="12" r="4"/>
+              <circle cx="12" cy="12" r="1" fill="currentColor"/>
+            </svg>
+          </span>
+          <span class="brand-text">Sensor 2TE2</span>
+        </a>
+
+        <button class="menu-toggle" id="menu-open" type="button" aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"/>
           </svg>
-        </span>
-        Sensor 2TE2 gacor
-      </a>
-      <button class="menu-toggle" id="menu-open" type="button" aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-          <path d="M4 7h16M4 12h16M4 17h16"/>
-        </svg>
-      </button>
+        </button>
+      </div>
     </header>
 
     <main>
-      <section class="hero" id="beranda" aria-labelledby="hero-title">
-        <h1 id="hero-title">Pantau suhu dan <span>kualitas udara</span> dari satu tempat</h1>
-        <p>Sensor 2TE2 menampilkan data suhu, kelembapan, kualitas udara, dan asap dari sensor yang terpasang di berbagai titik di Balikpapan.</p>
-      </section>
+      <section class="hero" aria-labelledby="page-title">
+        <svg class="hero-wave" viewBox="0 0 2400 80" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 40 Q75 0 150 40 T300 40 T450 40 T600 40 T750 40 T900 40 T1050 40 T1200 40 T1350 40 T1500 40 T1650 40 T1800 40 T1950 40 T2100 40 T2250 40 T2400 40" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M0 40 Q75 0 150 40 T300 40 T450 40 T600 40 T750 40 T900 40 T1050 40 T1200 40 T1350 40 T1500 40 T1650 40 T1800 40 T1950 40 T2100 40 T2250 40 T2400 40" fill="none" stroke="currentColor" stroke-width="1.2" transform="translate(75 14)"/>
+        </svg>
 
-      <section class="cards" aria-label="Parameter yang dipantau">
-        <article class="card suhu">
-          <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V5a2 2 0 0 0-4 0v9.76a4 4 0 1 0 4 0Z"/><path d="M12 11v7"/></svg></span>
-          <h3>Suhu</h3>
-          <p>Temperatur udara di lokasi sensor.</p>
-        </article>
-        <article class="card lembap">
-          <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.2 6 10.5a6 6 0 0 1-12 0C6 9.2 12 3 12 3Z"/></svg></span>
-          <h3>Kelembapan</h3>
-          <p>Kadar uap air di udara dalam persen.</p>
-        </article>
-        <article class="card asap">
-          <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h11a3 3 0 0 0 .4-5.97A4.5 4.5 0 0 0 7.7 9.6 3.5 3.5 0 0 0 5 17Z"/><path d="M8 20.5h8"/></svg></span>
-          <h3>Asap</h3>
-          <p>Tingkat kepekatan asap di udara.</p>
-        </article>
-        <article class="card udara">
-          <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h12a2.5 2.5 0 1 0-2.5-2.5M2 12h17a2.5 2.5 0 1 1-2.5 2.5M4 16h8a2.5 2.5 0 1 1-2.5 2.5"/></svg></span>
-          <h3>Kualitas Udara</h3>
-          <p>Kondisi udara berdasarkan pembacaan sensor.</p>
-        </article>
-      </section>
-
-      <section class="map-section" id="lokasi-sensor" aria-labelledby="map-title">
-        <h2 id="map-title">Lokasi perangkat</h2>
-        <p class="map-hint">Klik ikon lokasi pada peta untuk melihat di mana alat diletakkan.</p>
-        <div class="map-card">
-          <div class="map-canvas">
-            <div id="peta" role="region" aria-label="Peta lokasi alat sensor di Balikpapan"></div>
-            <p class="map-message" id="peta-pesan" hidden></p>
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-dot"></span>Monitoring realtime</p>
+          <h1 id="page-title">Dashboard sensor</h1>
+          <p class="hero-sub">Pantau kondisi dan status keaktifan sensor setiap kelompok wilayah Balikpapan secara langsung.</p>
+          <div class="live-chip" role="status">
+            <span class="connection-dot"></span>
+            <span id="connection-label">Menghubungkan...</span>
+            <span class="meta-separator">·</span>
+            <time id="last-updated">—</time>
           </div>
-          <div class="map-legend" id="peta-daftar" aria-label="Daftar lokasi alat"></div>
         </div>
+
+        <div class="hero-stats" aria-live="polite">
+          <div class="hero-ring-wrap">
+            <div class="hero-ring" id="hero-ring" role="img" aria-label="Jumlah kelompok aktif">
+              <div class="hero-ring-inner">
+                <div><strong id="stat-groups-active">0</strong><span id="stat-groups-total">/ 7</span></div>
+              </div>
+            </div>
+            <span class="hero-ring-label">Kelompok aktif</span>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-tile"><span>Sensor aktif</span><strong id="stat-sensors">0/0</strong></div>
+            <div class="stat-tile offline"><span>Tidak aktif</span><strong id="stat-offline">0</strong></div>
+            <div class="stat-tile warning"><span>Waspada</span><strong id="stat-warning">0</strong></div>
+            <div class="stat-tile danger"><span>Bahaya</span><strong id="stat-danger">0</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="groups-section" aria-labelledby="groups-title">
+        <div class="section-heading groups-heading">
+          <div>
+            <p class="section-kicker">Status kelompok</p>
+            <h2 id="groups-title">Kelompok wilayah pemantauan</h2>
+          </div>
+          <div class="heading-actions">
+            <button class="region-tab all-tab is-selected" type="button" aria-pressed="true" data-kelompok="ALL">Semua Kelompok</button>
+            <a class="download-link" id="download-link" href="/api/download">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3"/>
+              </svg>
+              Unduh riwayat
+            </a>
+          </div>
+        </div>
+
+        <p class="groups-hint">Klik kartu kelompok untuk melihat detail. Sensor dianggap aktif jika mengirim data dalam 1 menit terakhir.</p>
+        <div class="group-grid" id="group-grid" role="group" aria-label="Pilih kelompok wilayah sensor"></div>
+
+        <div class="activity-card" aria-labelledby="activity-title">
+          <div class="activity-head">
+            <h3 id="activity-title">Aktivitas realtime</h3>
+            <span class="activity-hint">Perubahan status sejak halaman dibuka</span>
+          </div>
+          <ul class="activity-list" id="activity-list" aria-live="polite">
+            <li class="activity-empty">Belum ada perubahan status.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="region-panel">
+        <div class="region-summary">
+          <div class="active-region-box">
+            <p class="section-kicker">Pilihan aktif</p>
+            <h2 id="selected-region">Semua Kelompok</h2>
+          </div>
+          <div class="status-counts" id="status-counts" aria-live="polite"></div>
+        </div>
+
+        <div class="dashboard-error" id="dashboard-error" role="alert" hidden></div>
+
+        <section class="sensor-section" aria-labelledby="ring-title">
+          <div class="section-heading compact">
+            <div>
+              <p class="section-kicker">Ringkasan persentase</p>
+              <h2 id="ring-title">Ring suhu, kelembapan, asap & kualitas udara</h2>
+            </div>
+          </div>
+          <div class="ring-summary-grid" id="ring-summary-grid" aria-live="polite"></div>
+        </section>
+
+        <section class="sensor-section" aria-labelledby="sensor-title">
+          <div class="section-heading compact">
+            <div>
+              <p class="section-kicker">Pembacaan terkini</p>
+              <h2 id="sensor-title">Parameter per sensor</h2>
+            </div>
+          </div>
+          <div class="sensor-grid" id="sensor-grid" aria-live="polite" aria-busy="true">
+            <div class="empty-state">Memuat pembacaan sensor...</div>
+          </div>
+        </section>
+
+        <section class="chart-section" aria-labelledby="chart-title">
+          <div class="section-heading compact chart-heading">
+            <div>
+              <p class="section-kicker">Perkembangan data</p>
+              <h2 id="chart-title">Grafik tren sensor</h2>
+            </div>
+            <label class="metric-select-label" for="chart-metric">Parameter
+              <select id="chart-metric">
+                <option value="all">Semua parameter</option>
+                <option value="suhu">Suhu</option>
+                <option value="kelembapan">Kelembapan</option>
+                <option value="asap">Asap</option>
+                <option value="udara">Kualitas Udara</option>
+              </select>
+            </label>
+          </div>
+          <div class="chart-card">
+            <div class="chart-legend" id="chart-legend"></div>
+            <div class="chart-wrap" id="chart-wrap">
+              <canvas id="history-chart" role="img" aria-label="Grafik tren pembacaan sensor"></canvas>
+            </div>
+            <p class="chart-empty" id="chart-empty" hidden>Belum ada riwayat sensor untuk pilihan ini.</p>
+          </div>
+        </section>
+
+        <section class="history-section" aria-labelledby="history-title">
+          <div class="section-heading compact">
+            <div>
+              <p class="section-kicker">Semua rekaman</p>
+              <h2 id="history-title">Riwayat data sensor</h2>
+            </div>
+            <span class="record-count" id="record-count">0 rekaman</span>
+          </div>
+          <div class="table-card">
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Waktu</th>
+                    <th>Kelompok</th>
+                    <th>Sensor</th>
+                    <th>Suhu</th>
+                    <th>Kelembapan</th>
+                    <th>Asap</th>
+                    <th>Kualitas Udara</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="history-body">
+                  <tr><td class="table-empty" colspan="8">Memuat riwayat...</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-pagination">
+              <span id="page-label">Halaman 1</span>
+              <div>
+                <button id="previous-page" type="button" disabled>Sebelumnya</button>
+                <button id="next-page" type="button" disabled>Berikutnya</button>
+              </div>
+            </div>
+          </div>
+        </section>
       </section>
     </main>
 
-    <footer class="site-footer">
-      <span>Sensor 2TE2</span>
+    <footer>
+      <span>Sensor 2TE2 · Sistem Monitoring Sensor Kelas</span>
       <span>Suhu · Kelembapan · Asap · Kualitas Udara</span>
     </footer>
   </div>
 
   <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
-  <aside class="sidebar" id="sidebar" aria-label="Menu utama" aria-hidden="true" inert>
+  <aside class="sidebar" id="sidebar" aria-label="Menu navigasi" aria-hidden="true" inert>
     <div class="sidebar-header">
       <span class="sidebar-title">Menu navigasi</span>
       <button class="sidebar-close" id="menu-close" type="button" aria-label="Tutup menu">
@@ -93,24 +216,37 @@
         </svg>
       </button>
     </div>
-    <p class="nav-label">Menu</p>
+    <div class="sidebar-user">
+      <span class="user-avatar" id="user-avatar" aria-hidden="true">A</span>
+      <div class="user-info">
+        <small>Masuk sebagai</small>
+        <strong id="user-badge">Akun</strong>
+      </div>
+    </div>
+    <p class="nav-label">Halaman</p>
     <nav class="sidebar-nav">
-      <a class="nav-link active" href="#beranda" aria-current="page">
+      <a class="nav-link" href="/">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1Z"/>
         </svg>
         Beranda
       </a>
-      <a class="nav-link" href="/dashboard">
+      <a class="nav-link active" href="/dashboard" aria-current="page">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/>
         </svg>
         Dashboard
       </a>
     </nav>
-    <div class="sidebar-note">Masuk terlebih dahulu untuk membuka dashboard pemantauan sensor.</div>
+    <div class="sidebar-footer">
+      <div class="sidebar-note">Navigasi cepat antara halaman beranda dan dashboard sensor.</div>
+      <button class="logout-button" id="logout-button" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 21H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h4M16 17l5-5-5-5M21 12H9"/>
+        </svg>
+        Keluar
+      </button>
+    </div>
   </aside>
-
-  <script src="js/main.js" defer></script>
 </body>
 </html>

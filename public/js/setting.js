@@ -247,9 +247,9 @@ function updateMapPreview() {
     mapFrame.removeAttribute('src');
     return;
   }
-  const bbox = [lng - 0.004, lat - 0.0025, lng + 0.004, lat + 0.0025].map((n) => n.toFixed(6)).join(',');
-  mapFrame.src = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat.toFixed(6)},${lng.toFixed(6)}`;
-  mapLink.href = `https://www.openstreetmap.org/?mlat=${lat.toFixed(6)}&mlon=${lng.toFixed(6)}#map=17/${lat.toFixed(6)}/${lng.toFixed(6)}`;
+  const coordinates = encodeURIComponent(`${lat.toFixed(6)},${lng.toFixed(6)}`);
+  mapFrame.src = `https://maps.google.com/maps?q=${coordinates}&z=16&output=embed`;
+  mapLink.href = `https://www.google.com/maps/search/?api=1&query=${coordinates}`;
 }
 
 function selectLocation(wilayah) {
