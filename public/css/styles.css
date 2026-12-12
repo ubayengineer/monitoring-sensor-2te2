@@ -312,12 +312,14 @@ button { font: inherit; }
     transition: margin-left 0.28s ease, visibility 0s linear 0.28s;
   }
 
+  .sidebar-close { display: grid; }
+
   .sidebar-collapsed .sidebar {
     margin-left: calc(0px - var(--sidebar-width));
     visibility: hidden;
   }
 
-  .desktop-sidebar-toggle { display: inline-flex; }
+  .sidebar-collapsed .desktop-sidebar-toggle { display: inline-flex; }
 }
 
 .hero {

@@ -70,7 +70,15 @@ export function PublicLayout({ children, page }) {
           <Link className="brand" to="/" aria-label="Sensorly, beranda" onClick={() => setMenuOpen(false)}>
             <BrandMark />Sensorly
           </Link>
-          <button className="sidebar-close" type="button" aria-label="Tutup menu" onClick={() => setMenuOpen(false)}>
+          <button
+            className="sidebar-close"
+            type="button"
+            aria-label="Tutup menu"
+            onClick={() => {
+              setDesktopSidebarCollapsed(true);
+              setMenuOpen(false);
+            }}
+          >
             <span aria-hidden="true">&times;</span>
           </button>
         </div>
@@ -128,7 +136,7 @@ export function PublicLayout({ children, page }) {
                 onClick={() => setDesktopSidebarCollapsed((collapsed) => !collapsed)}
               >
                 <span aria-hidden="true">{desktopSidebarCollapsed ? '☰' : '×'}</span>
-                {desktopSidebarCollapsed ? 'Buka menu' : 'Tutup menu'}
+                Menu
               </button>
               <button
                 className="menu-toggle"
