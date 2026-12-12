@@ -16,13 +16,13 @@ const METRICS = {
 };
 const ALARM_METRICS = ['suhu', 'asap', 'udara'];
 const STATUS = {
-  safe: { label: 'Aman', color: '#32875a', priority: 0 },
-  warning: { label: 'Waspada', color: '#bc8129', priority: 1 },
-  danger: { label: 'Bahaya', color: '#c64f47', priority: 2 },
-  neutral: { label: 'Data tidak lengkap', color: '#89958d', priority: -1 },
-  info: { label: 'Informasi', color: '#547db5', priority: -1 }
+  safe: { label: 'Aman', color: '#1f8a6b', priority: 0 },
+  warning: { label: 'Waspada', color: '#c27f0a', priority: 1 },
+  danger: { label: 'Bahaya', color: '#d2453d', priority: 2 },
+  neutral: { label: 'Data tidak lengkap', color: '#7b8e99', priority: -1 },
+  info: { label: 'Informasi', color: '#0b5c7a', priority: -1 }
 };
-const CHART_COLORS = ['#155eef', '#547db5', '#c1842b', '#a25b9a', '#3195a0', '#ce6455'];
+const CHART_COLORS = ['#0b5c7a', '#c27f0a', '#1f8a6b', '#d2453d', '#083f55', '#5d7280'];
 const PAGE_SIZE = 25;
 
 function formatValue(value, digits = 1) {

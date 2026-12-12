@@ -23,8 +23,8 @@ export default function Home() {
       <section className="hero" id="beranda" aria-labelledby="hero-title">
         <div className="hero-content">
           <div className="eyebrow"><span className="eyebrow-line" />Kenali SensorTE2</div>
-          <h1 id="hero-title">Pantau lingkungan Kota Balikpapan.</h1>
-          <p>SensorTE2 mengumpulkan data suhu, asap, dan kualitas udara dari titik-titik pemantauan yang direncanakan di enam kecamatan Balikpapan, termasuk lokasi rumah kelompok proyek.</p>
+          <h1 id="hero-title">Pantau lingkungan <span>Kota Balikpapan.</span></h1>
+          <p>SensorTE2 mengumpulkan data suhu, kelembapan, gas/asap, dan debu PM2.5 dari titik pemantauan yang direncanakan di enam kecamatan Balikpapan.</p>
           <Link className="topbar-login" to="/login">Buka Dashboard &rarr;</Link>
         </div>
       </section>
@@ -39,16 +39,20 @@ export default function Home() {
 
       <section className="feature-grid" aria-label="Informasi yang dipantau">
         <article className="feature-card">
-          <span className="feature-icon" aria-hidden="true">℃</span>
-          <h3>Suhu</h3><p>Pembacaan suhu dari sensor di titik pemantauan Balikpapan.</p>
+          <span className="feature-icon amber" aria-hidden="true">℃</span>
+          <h3>Suhu</h3><p>Temperatur udara yang dibaca sensor di lokasi pemantauan.</p>
         </article>
         <article className="feature-card">
-          <span className="feature-icon amber" aria-hidden="true">♨</span>
-          <h3>Asap</h3><p>Pemantauan pembacaan sensor asap di lokasi yang direncanakan.</p>
+          <span className="feature-icon teal" aria-hidden="true">%</span>
+          <h3>Kelembapan</h3><p>Kadar uap air di udara dalam satuan persen.</p>
         </article>
         <article className="feature-card">
-          <span className="feature-icon blue" aria-hidden="true">≋</span>
-          <h3>Kualitas Udara</h3><p>Data kualitas udara dari titik-titik sensor di berbagai wilayah.</p>
+          <span className="feature-icon red" aria-hidden="true">♨</span>
+          <h3>Gas / Asap</h3><p>Pembacaan sensor MQ-2 pada skala yang dikirim firmware.</p>
+        </article>
+        <article className="feature-card">
+          <span className="feature-icon green" aria-hidden="true">≋</span>
+          <h3>Debu PM2.5</h3><p>Estimasi partikel debu dari sensor GP2Y1010.</p>
         </article>
       </section>
 
