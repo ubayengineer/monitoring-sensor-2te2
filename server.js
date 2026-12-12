@@ -539,6 +539,214 @@ function csvCell(value) {
   return `"${String(value == null ? '' : value).replace(/"/g, '""')}"`;
 }
 
+// ===== Unduh riwayat (Excel) =====
+// Batas status sama dengan yang dipakai dashboard
+const STATUS_RULES = {
+  suhu: { lowSafe: 18, highSafe: 30, lowWarning: 16, highWarning: 35 },
+  kelembapan: { lowSafe: 40, highSafe: 80, lowWarning: 30, highWarning: 90 },
+  asap: { safeMax: 100, warningMax: 300 },
+  udara: { safeMax: 100, warningMax: 300 }
+};
+const STATUS_PRIORITY = { neutral: -1, safe: 0, warning: 1, danger: 2 };
+const STATUS_LABEL = { safe: 'Aman', warning: 'Waspada', danger: 'Bahaya', neutral: 'Data tidak lengkap' };
+const STATUS_STYLE = {
+  safe: { fill: 'FFDCF3EA', font: 'FF15664F' },
+  warning: { fill: 'FFFCEFCF', font: 'FF7A4F00' },
+  danger: { fill: 'FFFDECEB', font: 'FFA3322B' },
+  neutral: { fill: 'FFE8EEF1', font: 'FF54707F' }
+};
+const WITA_OFFSET_MS = 8 * 60 * 60 * 1000;
+
+function toNumberOrNull(value) {
+  if (value === null || value === undefined || String(value).trim() === '') return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
+function classifyReading(metric, rawValue) {
+  const value = toNumberOrNull(rawValue);
+  if (value === null) return 'neutral';
+  const rule = STATUS_RULES[metric];
+  if (metric === 'suhu' || metric === 'kelembapan') {
+    if (value >= rule.lowSafe && value <= rule.highSafe) return 'safe';
+    if (value >= rule.lowWarning && value <= rule.highWarning) return 'warning';
+    return 'danger';
+  }
+  if (value <= rule.safeMax) return 'safe';
+  if (value <= rule.warningMax) return 'warning';
+  return 'danger';
+}
+
+function overallStatus(row) {
+  const known = ['suhu', 'kelembapan', 'asap', 'udara']
+    .map((metric) => classifyReading(metric, row[metric]))
+    .filter((status) => status !== 'neutral');
+  if (!known.length) return 'neutral';
+  return known.reduce((worst, status) => (STATUS_PRIORITY[status] > STATUS_PRIORITY[worst] ? status : worst), 'safe');
+}
+
+// Nilai waktu digeser +8 jam agar Excel menampilkan jam WITA (Balikpapan) apa adanya
+function toWitaCellDate(value) {
+  if (!value) return null;
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : new Date(date.getTime() + WITA_OFFSET_MS);
+}
+
+function average(values) {
+  const valid = values.filter((value) => value !== null);
+  return valid.length ? valid.reduce((sum, value) => sum + value, 0) / valid.length : null;
+}
+
+async function buildHistoryWorkbook(rows, selectedGroups) {
+  const ExcelJS = require('exceljs');
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'Sensor 2TE2';
+  workbook.created = new Date();
+
+  const scopeLabel = selectedGroups.length === KELOMPOK_LIST.length ? 'Semua Kelompok' : selectedGroups.join(', ');
+  const thinBorder = { style: 'thin', color: { argb: 'FFD9E4EA' } };
+  const cellBorder = { top: thinBorder, left: thinBorder, bottom: thinBorder, right: thinBorder };
+  const headerFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F2A3D' } };
+
+  const styleHeaderRow = (row) => {
+    row.height = 30;
+    row.eachCell((cell) => {
+      cell.font = { name: 'Calibri', bold: true, size: 11, color: { argb: 'FFFFFFFF' } };
+      cell.fill = headerFill;
+      cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+      cell.border = cellBorder;
+    });
+  };
+
+  // ---------- Sheet 1: Riwayat ----------
+  const sheet = workbook.addWorksheet('Riwayat', { views: [{ state: 'frozen', ySplit: 4, showGridLines: false }] });
+  sheet.columns = [
+    { key: 'no', width: 6 },
+    { key: 'waktu', width: 21 },
+    { key: 'wilayah', width: 22 },
+    { key: 'sensor', width: 11 },
+    { key: 'suhu', width: 12 },
+    { key: 'kelembapan', width: 17 },
+    { key: 'asap', width: 12 },
+    { key: 'udara', width: 16 },
+    { key: 'status', width: 19 }
+  ];
+
+  sheet.mergeCells('A1:I1');
+  sheet.getCell('A1').value = 'Riwayat Data Sensor';
+  sheet.getCell('A1').font = { name: 'Calibri', bold: true, size: 16, color: { argb: 'FF0F2A3D' } };
+  sheet.getRow(1).height = 26;
+
+  sheet.mergeCells('A2:I2');
+  const printedAt = new Intl.DateTimeFormat('id-ID', {
+    timeZone: 'Asia/Makassar', day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
+  }).format(new Date());
+  sheet.getCell('A2').value = `${scopeLabel}  ·  ${rows.length.toLocaleString('id-ID')} rekaman  ·  Diunduh ${printedAt} WITA`;
+  sheet.getCell('A2').font = { name: 'Calibri', size: 10.5, color: { argb: 'FF5F7684' } };
+
+  const headerRow = sheet.getRow(4);
+  headerRow.values = ['No', 'Waktu (WITA)', 'Kelompok', 'Sensor', 'Suhu (°C)', 'Kelembapan (%)', 'Asap (raw)', 'Kualitas Udara (µg/m³)', 'Status'];
+  styleHeaderRow(headerRow);
+
+  rows.forEach((row, index) => {
+    const status = overallStatus(row);
+    const excelRow = sheet.addRow([
+      index + 1,
+      toWitaCellDate(row.waktu),
+      row.wilayah || '',
+      row.sensor_id || '',
+      toNumberOrNull(row.suhu),
+      toNumberOrNull(row.kelembapan),
+      toNumberOrNull(row.asap),
+      toNumberOrNull(row.udara),
+      STATUS_LABEL[status]
+    ]);
+    excelRow.height = 19;
+    excelRow.eachCell({ includeEmpty: true }, (cell, col) => {
+      cell.font = { name: 'Calibri', size: 11, color: { argb: 'FF2C4452' } };
+      cell.border = cellBorder;
+      cell.alignment = { vertical: 'middle', horizontal: col === 3 ? 'left' : 'center', indent: col === 3 ? 1 : 0 };
+      if (index % 2 === 1 && col < 9) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF6FAFB' } };
+    });
+    excelRow.getCell(2).numFmt = 'dd/mm/yyyy hh:mm:ss';
+    excelRow.getCell(5).numFmt = '0.0';
+    excelRow.getCell(6).numFmt = '0.0';
+    excelRow.getCell(7).numFmt = '0.0';
+    excelRow.getCell(8).numFmt = '0.0';
+    const statusCell = excelRow.getCell(9);
+    statusCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: STATUS_STYLE[status].fill } };
+    statusCell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: STATUS_STYLE[status].font } };
+  });
+
+  if (!rows.length) {
+    sheet.mergeCells('A5:I5');
+    sheet.getCell('A5').value = 'Belum ada data untuk dipilih kelompok ini.';
+    sheet.getCell('A5').alignment = { horizontal: 'center' };
+    sheet.getCell('A5').font = { italic: true, color: { argb: 'FF7B8E99' } };
+  } else {
+    sheet.autoFilter = { from: 'A4', to: `I${4 + rows.length}` };
+  }
+  sheet.pageSetup = {
+    orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0,
+    margins: { left: 0.4, right: 0.4, top: 0.6, bottom: 0.6, header: 0.3, footer: 0.3 }
+  };
+  sheet.headerFooter.oddFooter = '&LSensor 2TE2&RHalaman &P dari &N';
+  sheet.pageSetup.printTitlesRow = '4:4';
+
+  // ---------- Sheet 2: Ringkasan per kelompok ----------
+  const summary = workbook.addWorksheet('Ringkasan', { views: [{ showGridLines: false }] });
+  summary.columns = [
+    { width: 22 }, { width: 12 }, { width: 14 }, { width: 17 }, { width: 14 }, { width: 22 },
+    { width: 11 }, { width: 11 }, { width: 11 }, { width: 22 }
+  ];
+  summary.mergeCells('A1:J1');
+  summary.getCell('A1').value = 'Ringkasan per Kelompok';
+  summary.getCell('A1').font = { name: 'Calibri', bold: true, size: 16, color: { argb: 'FF0F2A3D' } };
+  summary.getRow(1).height = 26;
+  summary.mergeCells('A2:J2');
+  summary.getCell('A2').value = 'Dihitung dari semua rekaman pada sheet Riwayat';
+  summary.getCell('A2').font = { name: 'Calibri', size: 10.5, color: { argb: 'FF5F7684' } };
+
+  const summaryHeader = summary.getRow(4);
+  summaryHeader.values = ['Kelompok', 'Rekaman', 'Rata-rata Suhu (°C)', 'Rata-rata Kelembapan (%)', 'Rata-rata Asap (raw)', 'Rata-rata Kualitas Udara (µg/m³)', 'Aman', 'Waspada', 'Bahaya', 'Data Terakhir (WITA)'];
+  styleHeaderRow(summaryHeader);
+  summaryHeader.height = 44;
+
+  selectedGroups.forEach((group, index) => {
+    const groupRows = rows.filter((row) => row.wilayah === group);
+    const counts = { safe: 0, warning: 0, danger: 0 };
+    groupRows.forEach((row) => { const st = overallStatus(row); if (counts[st] !== undefined) counts[st] += 1; });
+    const times = groupRows.map((row) => toWitaCellDate(row.waktu)).filter(Boolean).map((d) => d.getTime());
+    const row = summary.addRow([
+      group,
+      groupRows.length,
+      average(groupRows.map((r) => toNumberOrNull(r.suhu))),
+      average(groupRows.map((r) => toNumberOrNull(r.kelembapan))),
+      average(groupRows.map((r) => toNumberOrNull(r.asap))),
+      average(groupRows.map((r) => toNumberOrNull(r.udara))),
+      counts.safe, counts.warning, counts.danger,
+      times.length ? new Date(Math.max(...times)) : '—'
+    ]);
+    row.height = 20;
+    row.eachCell({ includeEmpty: true }, (cell, col) => {
+      cell.font = { name: 'Calibri', size: 11, color: { argb: 'FF2C4452' } };
+      cell.border = cellBorder;
+      cell.alignment = { vertical: 'middle', horizontal: col === 1 ? 'left' : 'center', indent: col === 1 ? 1 : 0 };
+      if (index % 2 === 1) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF6FAFB' } };
+    });
+    [3, 4, 5, 6].forEach((col) => { row.getCell(col).numFmt = '0.0'; });
+    row.getCell(10).numFmt = 'dd/mm/yyyy hh:mm:ss';
+    row.getCell(1).font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF0F2A3D' } };
+    [[7, 'safe'], [8, 'warning'], [9, 'danger']].forEach(([col, status]) => {
+      row.getCell(col).font = { name: 'Calibri', size: 11, bold: true, color: { argb: STATUS_STYLE[status].font } };
+      row.getCell(col).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: STATUS_STYLE[status].fill } };
+    });
+  });
+  summary.pageSetup = { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
+
+  return workbook;
+}
+
 app.get('/api/download', requireAuthentication, (req, res) => {
   const selectedGroups = getRequestedKelompokList(req, res);
   if (!selectedGroups) return;
@@ -551,31 +759,35 @@ app.get('/api/download', requireAuthentication, (req, res) => {
     ORDER BY waktu DESC, id DESC
   `;
 
-  db.query(sql, selectedGroups, (error, rows) => {
+  db.query(sql, selectedGroups, async (error, rows) => {
     if (error) return reportDatabaseError(res, 'Laporan belum dapat dibuat.', error);
 
-    const columns = ['ID', 'Kelompok Wilayah', 'Sensor', 'Suhu', 'Kelembapan', 'Asap', 'Kualitas Udara', 'Waktu'];
-    const lines = [columns.map(csvCell).join(',')];
-    rows.forEach((row) => {
-      lines.push([
-        row.id,
-        row.wilayah,
-        row.sensor_id,
-        row.suhu,
-        row.kelembapan,
-        row.asap,
-        row.udara,
-        row.waktu
-      ].map(csvCell).join(','));
-    });
+    const baseName = selectedGroups.length === 1
+      ? `${selectedGroups[0].toLowerCase().replace(/[^a-z0-9]+/g, '-')}-sensor`
+      : 'semua-kelompok-sensor';
 
-    const filename = selectedGroups.length === 1
-      ? `${selectedGroups[0].toLowerCase().replace(/[^a-z0-9]+/g, '-')}-sensor.csv`
-      : 'semua-kelompok-sensor.csv';
+    // Cadangan format CSV: /api/download?format=csv
+    if (req.query.format === 'csv') {
+      const columns = ['ID', 'Kelompok Wilayah', 'Sensor', 'Suhu', 'Kelembapan', 'Asap', 'Kualitas Udara', 'Waktu'];
+      const lines = [columns.map(csvCell).join(',')];
+      rows.forEach((row) => {
+        lines.push([row.id, row.wilayah, row.sensor_id, row.suhu, row.kelembapan, row.asap, row.udara, row.waktu]
+          .map(csvCell).join(','));
+      });
+      res.header('Content-Type', 'text/csv; charset=utf-8');
+      res.attachment(`${baseName}.csv`);
+      return res.send(`﻿${lines.join('\r\n')}`);
+    }
 
-    res.header('Content-Type', 'text/csv; charset=utf-8');
-    res.attachment(filename);
-    return res.send(`\uFEFF${lines.join('\r\n')}`);
+    try {
+      const workbook = await buildHistoryWorkbook(rows, selectedGroups);
+      const buffer = await workbook.xlsx.writeBuffer();
+      res.header('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.attachment(`${baseName}.xlsx`);
+      return res.send(Buffer.from(buffer));
+    } catch (buildError) {
+      return reportDatabaseError(res, 'File Excel belum dapat dibuat.', buildError);
+    }
   });
 });
 
