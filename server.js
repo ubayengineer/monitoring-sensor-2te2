@@ -142,6 +142,7 @@ function createApp(options = {}) {
   app.use(express.static(path.join(__dirname, 'public'), { index: false }));
 
   function sendFrontend(req, res) {
+    res.set('Cache-Control', 'no-store');
     return res.sendFile(frontendIndex);
   }
 

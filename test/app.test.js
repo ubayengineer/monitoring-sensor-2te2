@@ -126,6 +126,10 @@ async function runTests() {
     const home = await request(server, 'GET', '/');
     assert.strictEqual(home.status, 200);
     assert(home.text.includes('id="root"'));
+    assert(/no-store/i.test(home.headers['cache-control'] || ''), 'React app shell must not be cached');
+    const publicStyles = await request(server, 'GET', '/css/styles.css');
+    assert.strictEqual(publicStyles.status, 200);
+    assert(/\.map-card\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);/s.test(publicStyles.text));
     const appScript = home.text.match(/src="([^"]+\.js)"/);
     assert(appScript, 'React bundle is missing from the app shell');
     const frontendBundle = await request(server, 'GET', appScript[1]);
