@@ -1109,6 +1109,9 @@ async function loadSessionInfo() {
       if (userBadge) userBadge.textContent = session.nama;
       if (userAvatar) userAvatar.textContent = session.nama.trim().charAt(0).toUpperCase() || 'A';
     }
+    // Menu Setting hanya tampil untuk owner (server tetap memeriksa ulang)
+    const settingLink = document.getElementById('nav-setting');
+    if (settingLink && session && session.role === 'owner') settingLink.hidden = false;
   } catch (error) {
     // Redirect ditangani fetchJson
   }

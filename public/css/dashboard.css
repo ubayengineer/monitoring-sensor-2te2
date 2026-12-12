@@ -909,6 +909,7 @@ body.menu-open .sidebar { transform: translateX(0); }
   transition: background .2s ease, color .2s ease;
 }
 .nav-link svg { width: 19px; height: 19px; }
+.nav-link[hidden] { display: none; }
 .nav-link:hover { color: var(--white); background: rgba(255,255,255,.08); }
 .nav-link.active { color: var(--deep); background: var(--accent); font-weight: 700; }
 
