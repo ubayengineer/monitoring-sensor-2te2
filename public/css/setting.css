@@ -98,6 +98,11 @@
 .mini-table th, .mini-table td { padding: 11px 14px; font-size: 13.5px; }
 .role-badge { display: inline-flex; padding: 3px 10px; color: #54707f; background: #e8eef1; border-radius: 99px; font-size: 12px; font-weight: 700; }
 .role-badge.owner { color: #7a4f00; background: #fcefcf; }
+.action-cell { text-align: right; white-space: nowrap; }
+.btn-delete { padding: 6px 14px; color: #a3322b; background: #fff; border: 1.5px solid #f3cfcc; border-radius: 9px; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; transition: background .2s ease, border-color .2s ease; }
+.btn-delete:hover:not(:disabled) { background: #fdeceb; border-color: #e5a29d; }
+.btn-delete:disabled { cursor: not-allowed; opacity: .55; }
+.self-tag { color: #7d939f; font-size: 12px; font-weight: 600; }
 .role-badge.acc { color: #15664f; background: #dcf3ea; }
 
 .location-list { display: grid; gap: 8px; }

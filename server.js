@@ -291,6 +291,60 @@ app.post('/api/akun', requireAuthentication, requireOwner, (req, res) => {
   );
 });
 
+app.delete('/api/akun', requireAuthentication, requireOwner, (req, res) => {
+  const body = req.body || {};
+  const nama = typeof body.nama === 'string' ? body.nama : '';
+  const username = typeof body.username === 'string' && body.username !== '' ? body.username : null;
+
+  if (!nama && !username) {
+    return res.status(400).json({ error: 'Akun yang akan dihapus tidak valid.' });
+  }
+
+  // Cocokkan persis nama + username (NULL-safe) agar tidak salah hapus akun lain
+  db.query(
+    'SELECT nama, username, role, status FROM users WHERE nama = ? AND username <=> ? LIMIT 2',
+    [nama, username],
+    (error, rows) => {
+      if (error) return reportDatabaseError(res, 'Akun belum dapat dihapus.', error);
+      if (!rows || rows.length === 0) return res.status(404).json({ error: 'Akun tidak ditemukan.' });
+      if (rows.length > 1) return res.status(409).json({ error: 'Ada lebih dari satu akun dengan data yang sama; hapus manual lewat database.' });
+
+      const target = rows[0];
+      // Akun yang sedang dipakai tidak boleh menghapus dirinya sendiri
+      if (target.nama === req.authenticatedUser || target.username === req.authenticatedUser) {
+        return res.status(400).json({ error: 'Anda tidak bisa menghapus akun yang sedang dipakai.' });
+      }
+
+      const removeAccount = () => {
+        db.query(
+          'DELETE FROM users WHERE nama = ? AND username <=> ? LIMIT 1',
+          [target.nama, target.username],
+          (deleteError, result) => {
+            if (deleteError) return reportDatabaseError(res, 'Akun belum dapat dihapus.', deleteError);
+            if (!result || result.affectedRows === 0) return res.status(404).json({ error: 'Akun tidak ditemukan.' });
+            return res.json({ ok: true });
+          }
+        );
+      };
+
+      if (target.role !== 'owner') return removeAccount();
+
+      // Pastikan masih ada owner aktif lain setelah akun ini dihapus
+      db.query(
+        "SELECT COUNT(*) AS total FROM users WHERE role = 'owner' AND (status IS NULL OR status = 'Acc') AND NOT (nama = ? AND username <=> ?)",
+        [target.nama, target.username],
+        (countError, countRows) => {
+          if (countError) return reportDatabaseError(res, 'Akun belum dapat dihapus.', countError);
+          if (!countRows || Number(countRows[0].total) < 1) {
+            return res.status(400).json({ error: 'Tidak bisa menghapus owner terakhir.' });
+          }
+          return removeAccount();
+        }
+      );
+    }
+  );
+});
+
 app.get('/api/lokasi', requireAuthentication, (req, res) => {
   db.query(
     'SELECT wilayah, nama_lokasi, alamat, latitude, longitude, diubah_oleh, diubah_pada FROM lokasi_alat',

@@ -48,6 +48,7 @@ const mapLink = document.getElementById('map-link');
 
 let locations = {};          // wilayah -> data lokasi tersimpan
 let selectedWilayah = null;
+let currentUserName = '';    // akun yang sedang login
 
 // ===== Utilitas =====
 function makeElement(tag, className, text) {
@@ -132,7 +133,7 @@ function renderAccounts(rows) {
   if (!rows.length) {
     const row = makeElement('tr');
     const cell = makeElement('td', 'table-empty', 'Belum ada akun.');
-    cell.colSpan = 4;
+    cell.colSpan = 5;
     row.appendChild(cell);
     akunBody.appendChild(row);
     return;
@@ -151,8 +152,39 @@ function renderAccounts(rows) {
     const approved = !user.status || user.status === 'Acc';
     statusCell.appendChild(makeElement('span', `role-badge${approved ? ' acc' : ''}`, approved ? 'Aktif' : user.status));
     row.appendChild(statusCell);
+
+    const actionCell = makeElement('td', 'action-cell');
+    const isSelf = user.nama === currentUserName || user.username === currentUserName;
+    if (isSelf) {
+      actionCell.appendChild(makeElement('span', 'self-tag', 'Akun Anda'));
+    } else {
+      const deleteButton = makeElement('button', 'btn-delete', 'Hapus');
+      deleteButton.type = 'button';
+      deleteButton.setAttribute('aria-label', `Hapus akun ${user.nama || user.username}`);
+      deleteButton.addEventListener('click', () => deleteAccount(user, deleteButton));
+      actionCell.appendChild(deleteButton);
+    }
+    row.appendChild(actionCell);
     akunBody.appendChild(row);
   });
+}
+
+async function deleteAccount(user, button) {
+  const label = user.username || user.nama;
+  if (!window.confirm(`Hapus akun "${label}"?\nAkun ini tidak akan bisa login lagi dan tindakan ini tidak bisa dibatalkan.`)) return;
+
+  hideNotice(akunNotice);
+  button.disabled = true;
+  button.textContent = 'Menghapus...';
+  try {
+    await request('DELETE', '/api/akun', { nama: user.nama, username: user.username || null });
+    showNotice(akunNotice, 'success', `Akun "${label}" berhasil dihapus.`);
+    await loadAccounts();
+  } catch (error) {
+    showNotice(akunNotice, 'error', error.message);
+    button.disabled = false;
+    button.textContent = 'Hapus';
+  }
 }
 
 async function loadAccounts() {
@@ -162,7 +194,7 @@ async function loadAccounts() {
     akunBody.replaceChildren();
     const row = makeElement('tr');
     const cell = makeElement('td', 'table-empty', error.message);
-    cell.colSpan = 4;
+    cell.colSpan = 5;
     row.appendChild(cell);
     akunBody.appendChild(row);
   }
@@ -344,6 +376,7 @@ async function init() {
       window.location.replace('/dashboard');
       return;
     }
+    currentUserName = session.nama;
     userBadge.textContent = session.nama;
     userAvatar.textContent = (session.nama || 'A').trim().charAt(0).toUpperCase() || 'A';
   } catch (error) {
