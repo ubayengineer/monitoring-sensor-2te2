@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eff3f5">
+  <title>Login Dashboard — Sensor 2TE2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/login.css">
+  <script src="/js/login.js" defer></script>
+</head>
+<body>
+  <main class="login-layout">
+    <section class="login-intro" aria-labelledby="intro-title">
+      <a class="brand" href="/" aria-label="Kembali ke beranda Sensor 2TE2">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v3m0 12v3M5.64 5.64l2.12 2.12m8.48 8.48 2.12 2.12M3 12h3m12 0h3M5.64 18.36l2.12-2.12m8.48-8.48 2.12-2.12"/>
+            <circle cx="12" cy="12" r="4"/>
+            <circle cx="12" cy="12" r="1" fill="currentColor"/>
+          </svg>
+        </span>
+        Sensor 2TE2
+      </a>
+      <div class="intro-copy">
+        <p class="eyebrow">Area pemantauan</p>
+        <h1 id="intro-title">Data sensor dalam satu pandangan.</h1>
+        <p>Masuk untuk melihat kondisi sensor per kelompok wilayah, grafik pembacaan, dan riwayat data.</p>
+      </div>
+      <div class="intro-caption">
+        <span class="pulse-dot"></span>
+        Suhu · Kelembapan · Asap
+      </div>
+    </section>
+
+    <section class="login-side" aria-labelledby="login-title">
+      <a class="back-home" href="/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m15 18-6-6 6-6"/>
+        </svg>
+        Kembali ke beranda
+      </a>
+
+      <div class="login-card">
+        <div class="login-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="10" width="16" height="11" rx="2"/>
+            <path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>
+          </svg>
+        </div>
+        <p class="card-eyebrow">Dashboard Sensor 2TE2</p>
+        <h2 id="login-title">Selamat datang</h2>
+        <p class="card-description">Masukkan akun Anda untuk melanjutkan.</p>
+
+        <form id="login-form">
+          <label for="nama">Nama pengguna</label>
+          <input id="nama" name="nama" type="text" autocomplete="username" maxlength="100" required>
+
+          <div class="password-label">
+            <label for="password">Password</label>
+          </div>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+
+          <p class="login-error" id="login-error" role="alert" hidden></p>
+          <button class="login-button" id="login-button" type="submit">
+            <span>Masuk ke dashboard</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14m-6-6 6 6-6 6"/>
+            </svg>
+          </button>
+        </form>
+
+        <p class="login-footnote">Akses dashboard hanya untuk pengguna atau owner yang terdaftar.</p>
+      </div>
+      <p class="copyright">Sensor 2TE2 · Sistem Monitoring Sensor Kelas</p>
+    </section>
+  </main>
+</body>
+</html>
