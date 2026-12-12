@@ -161,12 +161,22 @@
         </section>
 
         <section class="history-section" aria-labelledby="history-title">
-          <div class="section-heading compact">
+          <div class="section-heading compact history-heading">
             <div>
               <p class="section-kicker">Semua rekaman</p>
               <h2 id="history-title">Riwayat data sensor</h2>
             </div>
-            <span class="record-count" id="record-count">0 rekaman</span>
+            <div class="history-actions">
+              <span class="history-updated" id="history-updated" aria-live="polite"></span>
+              <span class="record-count" id="record-count">0 rekaman</span>
+              <button class="refresh-button" id="refresh-history" type="button" aria-label="Muat ulang riwayat data sensor">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20 11a8 8 0 0 0-14.9-3M4 5v4h4"/>
+                  <path d="M4 13a8 8 0 0 0 14.9 3M20 19v-4h-4"/>
+                </svg>
+                <span>Refresh</span>
+              </button>
+            </div>
           </div>
           <div class="table-card">
             <div class="table-scroll">

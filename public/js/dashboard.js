@@ -92,6 +92,8 @@ const pageLabel = document.getElementById('page-label');
 const previousPageButton = document.getElementById('previous-page');
 const nextPageButton = document.getElementById('next-page');
 const logoutButton = document.getElementById('logout-button');
+const refreshHistoryButton = document.getElementById('refresh-history');
+const historyUpdated = document.getElementById('history-updated');
 const heroRing = document.getElementById('hero-ring');
 const statGroupsActive = document.getElementById('stat-groups-active');
 const statGroupsTotal = document.getElementById('stat-groups-total');
@@ -1040,7 +1042,7 @@ function stampUpdated() {
   }).format(new Date());
 }
 
-async function loadHistory(silent = false) {
+async function loadHistory(silent = false, showErrors = false) {
   requestVersion += 1;
   const currentRequest = requestVersion;
 
@@ -1062,10 +1064,17 @@ async function loadHistory(silent = false) {
     renderHistory();
     requestAnimationFrame(() => renderChart());
     lastHistoryReload = Date.now();
+    historyUpdated.textContent = `Diperbarui ${new Intl.DateTimeFormat('id-ID', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
+    }).format(new Date())}`;
   } catch (error) {
-    if (currentRequest !== requestVersion || silent) return;
-    historyBody.replaceChildren();
-    renderChart();
+    if (currentRequest !== requestVersion || (silent && !showErrors)) return;
+    if (!silent) {
+      historyBody.replaceChildren();
+      renderChart();
+    }
     dashboardError.textContent = error.message || 'Terjadi kesalahan saat memuat riwayat.';
     dashboardError.hidden = false;
   }
@@ -1081,7 +1090,7 @@ async function refreshLatest() {
     renderDetail();
     setConnection(true);
     stampUpdated();
-    if (!firstLoad && Date.now() - lastHistoryReload >= HISTORY_RELOAD_MS) loadHistory(true);
+    if (!firstLoad && Date.now() - lastHistoryReload >= HISTORY_RELOAD_MS) await loadHistory(true);
   } catch (error) {
     setConnection(false);
     if (!dataLoaded) {
@@ -1106,6 +1115,20 @@ async function loadSessionInfo() {
 }
 
 allButton.addEventListener('click', () => selectGroup('ALL', true));
+
+// Tombol refresh riwayat: muat ulang riwayat + pembacaan terbaru tanpa mengosongkan tabel
+refreshHistoryButton.addEventListener('click', async () => {
+  if (refreshHistoryButton.disabled) return;
+  refreshHistoryButton.disabled = true;
+  refreshHistoryButton.classList.add('is-loading');
+  dashboardError.hidden = true;
+  try {
+    await Promise.all([refreshLatest(), loadHistory(true, true)]);
+  } finally {
+    refreshHistoryButton.classList.remove('is-loading');
+    refreshHistoryButton.disabled = false;
+  }
+});
 
 chartMetric.addEventListener('change', () => requestAnimationFrame(() => renderChart()));
 
