@@ -1,6 +1,6 @@
-# Sensorly — Monitoring Sensor Kelas
+# Sensor 2TE2 — Monitoring Sensor Kelas
 
-Sensorly menerima pembacaan sensor melalui MQTT, menyimpan data ke MySQL, dan menyediakan dashboard per wilayah Balikpapan.
+Sensor 2TE2 menerima pembacaan sensor melalui MQTT, menyimpan data ke MySQL, dan menyediakan dashboard per wilayah Balikpapan.
 
 ## Menjalankan aplikasi
 

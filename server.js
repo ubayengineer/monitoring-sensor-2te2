@@ -6,7 +6,7 @@ const db = require('./mqtt_worker');
 
 const app = express();
 const PORT = process.env.PORT || 8080;
-const SESSION_COOKIE = 'sensorly_session';
+const SESSION_COOKIE = 'sensor2te2_session';
 const SESSION_TTL_SECONDS = 8 * 60 * 60;
 const SESSION_SECRET = process.env.SESSION_SECRET;
 
