@@ -498,6 +498,28 @@ app.get('/api/history', requireAuthentication, (req, res) => {
   });
 });
 
+// Hapus riwayat sensor terpilih (khusus owner)
+app.delete('/api/history', requireAuthentication, requireOwner, (req, res) => {
+  const rawIds = req.body && Array.isArray(req.body.ids) ? req.body.ids : null;
+  if (!rawIds || rawIds.length === 0) {
+    return res.status(400).json({ error: 'Pilih minimal satu rekaman untuk dihapus.' });
+  }
+  if (rawIds.length > 500) {
+    return res.status(400).json({ error: 'Maksimal 500 rekaman sekali hapus.' });
+  }
+
+  const ids = Array.from(new Set(rawIds.map(Number)));
+  if (!ids.every((id) => Number.isSafeInteger(id) && id > 0)) {
+    return res.status(400).json({ error: 'Data yang dipilih tidak valid.' });
+  }
+
+  const placeholders = ids.map(() => '?').join(', ');
+  db.query(`DELETE FROM data_sensor WHERE id IN (${placeholders})`, ids, (error, result) => {
+    if (error) return reportDatabaseError(res, 'Riwayat sensor belum dapat dihapus.', error);
+    return res.json({ ok: true, deleted: result ? result.affectedRows : 0 });
+  });
+});
+
 function csvCell(value) {
   return `"${String(value == null ? '' : value).replace(/"/g, '""')}"`;
 }

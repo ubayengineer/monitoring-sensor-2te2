@@ -94,6 +94,10 @@ const nextPageButton = document.getElementById('next-page');
 const logoutButton = document.getElementById('logout-button');
 const refreshHistoryButton = document.getElementById('refresh-history');
 const historyUpdated = document.getElementById('history-updated');
+const deleteSelectedButton = document.getElementById('delete-selected');
+const deleteSelectedLabel = document.getElementById('delete-selected-label');
+const selectAllBox = document.getElementById('select-all');
+const selectColHead = document.getElementById('select-col-head');
 const heroRing = document.getElementById('hero-ring');
 const statGroupsActive = document.getElementById('stat-groups-active');
 const statGroupsTotal = document.getElementById('stat-groups-total');
@@ -107,6 +111,9 @@ let activeSelection = 'ALL'; // 'ALL' atau salah satu nama kelompok di KELOMPOK_
 let allSensors = [];         // pembacaan terbaru tiap sensor, semua kelompok
 let historyRecords = [];
 let historyPage = 0;
+let isOwner = false;         // hanya owner yang boleh memilih & menghapus riwayat
+const selectedIds = new Set(); // id rekaman yang dicentang (bertahan antar halaman)
+let deletingHistory = false;
 let requestVersion = 0;
 let lastHistoryReload = 0;
 let dataLoaded = false;
@@ -852,7 +859,34 @@ function appendCell(row, value) {
   row.appendChild(makeElement('td', '', value));
 }
 
+function historyColumnCount() {
+  return isOwner ? 9 : 8;
+}
+
+function updateSelectionUI(pageRecords) {
+  const count = selectedIds.size;
+  deleteSelectedButton.hidden = !isOwner;
+  selectColHead.hidden = !isOwner;
+  deleteSelectedButton.disabled = count === 0 || deletingHistory;
+  deleteSelectedLabel.textContent = count > 0 ? `Hapus terpilih (${count})` : 'Hapus terpilih';
+
+  const pageIds = (pageRecords || []).map((record) => Number(record.id)).filter(Number.isFinite);
+  const selectedOnPage = pageIds.filter((id) => selectedIds.has(id)).length;
+  selectAllBox.disabled = pageIds.length === 0;
+  selectAllBox.checked = pageIds.length > 0 && selectedOnPage === pageIds.length;
+  selectAllBox.indeterminate = selectedOnPage > 0 && selectedOnPage < pageIds.length;
+}
+
+function currentPageRecords() {
+  const start = historyPage * pageSize;
+  return historyRecords.slice(start, start + pageSize);
+}
+
 function renderHistory() {
+  // Buang pilihan untuk rekaman yang sudah tidak ada di daftar
+  const existingIds = new Set(historyRecords.map((record) => Number(record.id)));
+  Array.from(selectedIds).forEach((id) => { if (!existingIds.has(id)) selectedIds.delete(id); });
+
   const totalPages = Math.max(1, Math.ceil(historyRecords.length / pageSize));
   historyPage = Math.min(historyPage, totalPages - 1);
   const start = historyPage * pageSize;
@@ -869,14 +903,33 @@ function renderHistory() {
     const label = activeSelection === 'ALL' ? 'Semua Kelompok' : activeSelection;
     const row = makeElement('tr');
     const cell = makeElement('td', 'table-empty', `Belum ada riwayat untuk ${label}.`);
-    cell.colSpan = 8;
+    cell.colSpan = historyColumnCount();
     row.appendChild(cell);
     historyBody.appendChild(row);
+    updateSelectionUI([]);
     return;
   }
 
   pageRecords.forEach((record) => {
     const row = makeElement('tr');
+    const recordId = Number(record.id);
+    if (isOwner) {
+      const checkCell = makeElement('td', 'select-col');
+      const checkbox = makeElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = selectedIds.has(recordId);
+      checkbox.disabled = !Number.isFinite(recordId);
+      checkbox.setAttribute('aria-label', `Pilih rekaman ${formatDate(record.waktu)} ${record.sensor_id || ''}`.trim());
+      row.classList.toggle('is-picked', checkbox.checked);
+      checkbox.addEventListener('change', () => {
+        if (checkbox.checked) selectedIds.add(recordId);
+        else selectedIds.delete(recordId);
+        row.classList.toggle('is-picked', checkbox.checked);
+        updateSelectionUI(currentPageRecords());
+      });
+      checkCell.appendChild(checkbox);
+      row.appendChild(checkCell);
+    }
     appendCell(row, formatDate(record.waktu));
     appendCell(row, record.wilayah || '—');
     appendCell(row, record.sensor_id || '—');
@@ -891,6 +944,7 @@ function renderHistory() {
     row.appendChild(statusCell);
     historyBody.appendChild(row);
   });
+  updateSelectionUI(pageRecords);
 }
 
 async function fetchJson(url) {
@@ -1028,6 +1082,7 @@ function syncSelectionUI() {
 function selectGroup(name, notify) {
   activeSelection = name;
   historyPage = 0;
+  selectedIds.clear();
   syncSelectionUI();
   renderDetail();
   if (notify && dataLoaded) showStatusPopup(getSelectedSensors());
@@ -1052,7 +1107,7 @@ async function loadHistory(silent = false, showErrors = false) {
     historyBody.replaceChildren();
     const row = makeElement('tr');
     const cell = makeElement('td', 'table-empty', 'Memuat riwayat...');
-    cell.colSpan = 8;
+    cell.colSpan = historyColumnCount();
     row.appendChild(cell);
     historyBody.appendChild(row);
   }
@@ -1112,12 +1167,69 @@ async function loadSessionInfo() {
     // Menu Setting hanya tampil untuk owner (server tetap memeriksa ulang)
     const settingLink = document.getElementById('nav-setting');
     if (settingLink && session && session.role === 'owner') settingLink.hidden = false;
+    // Pilih & hapus riwayat hanya untuk owner (server tetap memeriksa ulang)
+    isOwner = Boolean(session && session.role === 'owner');
+    if (isOwner) renderHistory();
   } catch (error) {
     // Redirect ditangani fetchJson
   }
 }
 
 allButton.addEventListener('click', () => selectGroup('ALL', true));
+
+// Pilih semua rekaman di halaman yang sedang tampil
+selectAllBox.addEventListener('change', () => {
+  currentPageRecords().forEach((record) => {
+    const id = Number(record.id);
+    if (!Number.isFinite(id)) return;
+    if (selectAllBox.checked) selectedIds.add(id);
+    else selectedIds.delete(id);
+  });
+  // Perbarui centang langsung di baris tanpa menggambar ulang tabel (fokus keyboard tetap)
+  historyBody.querySelectorAll('tr').forEach((row) => {
+    const box = row.querySelector('input[type="checkbox"]');
+    if (!box) return;
+    box.checked = selectAllBox.checked && !box.disabled;
+    row.classList.toggle('is-picked', box.checked);
+  });
+  updateSelectionUI(currentPageRecords());
+});
+
+// Hapus rekaman yang dicentang
+deleteSelectedButton.addEventListener('click', async () => {
+  const ids = Array.from(selectedIds);
+  if (!ids.length || deletingHistory) return;
+  const noun = ids.length === 1 ? '1 rekaman' : `${ids.length} rekaman`;
+  if (!window.confirm(`Hapus ${noun} terpilih dari riwayat?\nData yang dihapus tidak bisa dikembalikan.`)) return;
+
+  deletingHistory = true;
+  deleteSelectedButton.disabled = true;
+  deleteSelectedLabel.textContent = 'Menghapus...';
+  try {
+    const response = await fetch('/api/history', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ ids })
+    });
+    if (response.status === 401) {
+      window.location.assign('/login');
+      return;
+    }
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || `Permintaan gagal (${response.status}).`);
+
+    selectedIds.clear();
+    dashboardError.hidden = true;
+    historyUpdated.textContent = `${Number(result.deleted || 0).toLocaleString('id-ID')} rekaman dihapus`;
+    await Promise.all([refreshLatest(), loadHistory(true, true)]);
+  } catch (error) {
+    dashboardError.textContent = error.message || 'Rekaman belum dapat dihapus.';
+    dashboardError.hidden = false;
+  } finally {
+    deletingHistory = false;
+    updateSelectionUI(currentPageRecords());
+  }
+});
 
 // Tombol refresh riwayat: muat ulang riwayat + pembacaan terbaru tanpa mengosongkan tabel
 refreshHistoryButton.addEventListener('click', async () => {
