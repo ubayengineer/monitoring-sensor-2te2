@@ -1,0 +1,206 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+
+export const REGIONS = [
+  'Balikpapan Utara',
+  'Balikpapan Selatan',
+  'Balikpapan Barat',
+  'Balikpapan Tengah',
+  'Balikpapan Kota'
+];
+
+export function usePageStyle(files, title) {
+  const fileKey = files.join(',');
+
+  useEffect(() => {
+    document.title = title;
+    const links = files.map((file) => {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = file;
+      link.dataset.pageStylesheet = 'true';
+      document.head.appendChild(link);
+      return link;
+    });
+
+    return () => links.forEach((link) => link.remove());
+  }, [fileKey, title]);
+}
+
+export function BrandMark() {
+  return (
+    <span className="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 3v3m0 12v3M5.64 5.64l2.12 2.12m8.48 8.48 2.12 2.12M3 12h3m12 0h3M5.64 18.36l2.12-2.12m8.48-8.48 2.12-2.12" />
+        <circle cx="12" cy="12" r="4" />
+        <circle cx="12" cy="12" r="1" fill="currentColor" />
+      </svg>
+    </span>
+  );
+}
+
+export function MenuIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+      <path d="M4 7h16M4 12h16M4 17h16" />
+    </svg>
+  );
+}
+
+export function CloseIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+      <path d="m6 6 12 12M18 6 6 18" />
+    </svg>
+  );
+}
+
+export function NavigationIcon({ name }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {name === 'home' && <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1Z" />}
+      {name === 'dashboard' && <><rect x="3" y="3" width="8" height="8" rx="1.5" /><rect x="13" y="3" width="8" height="5" rx="1.5" /><rect x="13" y="10" width="8" height="11" rx="1.5" /><rect x="3" y="13" width="8" height="8" rx="1.5" /></>}
+      {name === 'portfolio' && <><path d="M4 19.5V4.5" /><path d="M4 19.5h16" /><path d="m7 15 4-4 3 2 5-6" /><path d="M15.5 7H19v3.5" /></>}
+      {name === 'location' && <><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></>}
+    </svg>
+  );
+}
+
+export function PublicLayout({ children, page }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [locationsOpen, setLocationsOpen] = useState(false);
+
+  useEffect(() => {
+    document.body.classList.toggle('menu-open', menuOpen);
+    return () => document.body.classList.remove('menu-open');
+  }, [menuOpen]);
+
+  return (
+    <>
+      <div className="page-shell">
+        <header className="topbar">
+          <Link className="brand" to="/" aria-label="SensorTE2, beranda">
+            <BrandMark />SensorTE2
+          </Link>
+          <button
+            className="menu-toggle"
+            type="button"
+            aria-label="Buka menu"
+            aria-controls="primary-sidebar"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen(true)}
+          >
+            <MenuIcon />
+          </button>
+        </header>
+        <main>{children}</main>
+        <footer className="site-footer">
+          <span>SensorTE2</span>
+          <span>Suhu · Kelembapan · Gas/Asap · Debu PM2.5</span>
+        </footer>
+      </div>
+
+      <button
+        className="sidebar-backdrop"
+        type="button"
+        aria-label="Tutup menu"
+        aria-hidden={!menuOpen}
+        tabIndex={menuOpen ? 0 : -1}
+        onClick={() => setMenuOpen(false)}
+      />
+      <aside
+        id="primary-sidebar"
+        className="sidebar"
+        aria-label="Menu navigasi"
+        aria-hidden={!menuOpen}
+        inert={!menuOpen}
+      >
+        <div className="sidebar-header">
+          <span className="sidebar-title">Menu navigasi</span>
+          <button
+            className="sidebar-close"
+            type="button"
+            aria-label="Tutup menu"
+            onClick={() => setMenuOpen(false)}
+          >
+            <CloseIcon />
+          </button>
+        </div>
+        <p className="nav-label">Halaman</p>
+        <nav className="sidebar-nav">
+          <Link className={`nav-link ${page === 'home' ? 'active' : ''}`} to="/" onClick={() => setMenuOpen(false)}>
+            <NavigationIcon name="home" />Beranda
+          </Link>
+          <Link className={`nav-link ${page === 'portfolio' ? 'active' : ''}`} to="/portofolio" onClick={() => setMenuOpen(false)}>
+            <NavigationIcon name="portfolio" />Portofolio
+          </Link>
+          <Link className="nav-link" to="/dashboard" onClick={() => setMenuOpen(false)}>
+            <NavigationIcon name="dashboard" />Dashboard
+          </Link>
+          <button
+            className="nav-accordion-trigger"
+            type="button"
+            aria-expanded={locationsOpen}
+            onClick={() => setLocationsOpen((open) => !open)}
+          >
+            <NavigationIcon name="location" /><span>Lokasi</span><span className="nav-chevron" aria-hidden="true">⌄</span>
+          </button>
+          {locationsOpen && (
+            <div className="nav-submenu">
+              {REGIONS.map((region) => (
+                <Link
+                  className="submenu-link"
+                  key={region}
+                  to={`/dashboard?wilayah=${encodeURIComponent(region)}`}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  <span>{region}</span><span className="submenu-dot" aria-hidden="true" />
+                </Link>
+              ))}
+            </div>
+          )}
+        </nav>
+        <div className="sidebar-note">
+          <strong>Akses Dashboard Terproteksi</strong><br />
+          Masuk terlebih dahulu untuk melihat grafik dan data sensor per kecamatan.
+          <br />
+          <Link className="sidebar-note-cta" to="/login" onClick={() => setMenuOpen(false)}>Masuk sekarang &rarr;</Link>
+        </div>
+      </aside>
+    </>
+  );
+}
+
+export async function requestJson(url, options = {}) {
+  const response = await fetch(url, {
+    ...options,
+    headers: {
+      Accept: 'application/json',
+      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(options.headers || {})
+    },
+    cache: 'no-store'
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(data.error || `Permintaan gagal (${response.status}).`);
+    error.status = response.status;
+    throw error;
+  }
+  return data;
+}
+
+export function formatDate(value, options = {}) {
+  if (!value) return 'Waktu tidak tersedia';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return new Intl.DateTimeFormat('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    ...(options.seconds ? { second: '2-digit' } : {})
+  }).format(date);
+}
