@@ -10,7 +10,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
   <link rel="stylesheet" href="css/styles.css">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script defer src="js/peta.js"></script>
 </head>
 <body>
   <div class="page-shell">
@@ -63,15 +66,13 @@
 
       <section class="map-section" id="lokasi-sensor" aria-labelledby="map-title">
         <h2 id="map-title">Lokasi perangkat</h2>
+        <p class="map-hint">Klik ikon lokasi pada peta untuk melihat di mana alat diletakkan.</p>
         <div class="map-card">
           <div class="map-canvas">
-            <iframe
-              title="Peta OpenStreetMap lokasi sensor di Balikpapan"
-              src="https://www.openstreetmap.org/export/embed.html?bbox=116.8029%2C-1.2879%2C116.9029%2C-1.1879&amp;layer=mapnik&amp;marker=-1.2379%2C116.8529"
-              loading="lazy"
-              referrerpolicy="no-referrer">
-            </iframe>
+            <div id="peta" role="region" aria-label="Peta lokasi alat sensor di Balikpapan"></div>
+            <p class="map-message" id="peta-pesan" hidden></p>
           </div>
+          <div class="map-legend" id="peta-daftar" aria-label="Daftar lokasi alat"></div>
         </div>
       </section>
     </main>

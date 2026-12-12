@@ -305,6 +305,27 @@ app.get('/api/lokasi', requireAuthentication, (req, res) => {
   );
 });
 
+// Dipakai peta di halaman beranda (tanpa login). Hanya lokasi yang sudah punya koordinat, tanpa data internal.
+app.get('/api/lokasi-publik', (req, res) => {
+  db.query(
+    `SELECT wilayah, nama_lokasi, alamat, latitude, longitude
+     FROM lokasi_alat
+     WHERE latitude IS NOT NULL AND longitude IS NOT NULL
+     ORDER BY wilayah ASC`,
+    (error, rows) => {
+      if (error) return reportDatabaseError(res, 'Lokasi alat belum dapat dimuat.', error);
+      res.set('Cache-Control', 'public, max-age=30');
+      return res.json(rows.map((row) => ({
+        wilayah: row.wilayah,
+        nama_lokasi: row.nama_lokasi,
+        alamat: row.alamat,
+        latitude: Number(row.latitude),
+        longitude: Number(row.longitude)
+      })));
+    }
+  );
+});
+
 app.put('/api/lokasi/:wilayah', requireAuthentication, requireOwner, (req, res) => {
   const wilayah = req.params.wilayah;
   if (!KELOMPOK_LIST.includes(wilayah)) {
