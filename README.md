@@ -16,7 +16,7 @@ SensorTE2 adalah platform pemantauan suhu, asap, dan kualitas udara dari titik-t
   - Vite membangun frontend ke `dist/`; Express tetap menangani API, autentikasi, dan kontrol akses halaman.
 1. **Landing Page & Sidebar Navigasi (`/`)**
    - Penjelasan singkat sistem monitoring sensor dan peta Google Maps.
-   - Sidebar berisi pilihan **Beranda**, **Portofolio** (`/portofolio`), **Dashboard** (`/dashboard`), dan **Lokasi** (sub-menu 6 kecamatan Balikpapan).
+   - Sidebar berisi pilihan **Beranda**, **Portofolio** (`/portofolio`), **Dashboard** (`/dashboard`), dan **Lokasi**. Setiap kecamatan membuka dashboard yang difilter ke wilayah tersebut, termasuk pembacaan sensor dan grafik riwayat.
 2. **Autentikasi & Pengamanan Anti Brute Force (`/login`)**
    - Akses dashboard dilindungi cookie sesi `HttpOnly`, `SameSite=Strict`, bertanda tangan HMAC-SHA256.
    - Password di-hash menggunakan `bcryptjs`.

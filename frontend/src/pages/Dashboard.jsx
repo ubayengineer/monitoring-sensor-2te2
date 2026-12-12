@@ -226,11 +226,11 @@ function HistoryChart({ records, metric }) {
 }
 
 function Dashboard({ adminOnly = false }) {
-  usePageStyle(['/css/dashboard.css'], adminOnly ? 'Dashboard Admin — SensorTE2' : 'Dashboard User — SensorTE2');
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialRegion = searchParams.get('wilayah');
   const region = REGIONS.includes(initialRegion) ? initialRegion : REGIONS[0];
+  usePageStyle(['/css/dashboard.css'], `${region} — Dashboard ${adminOnly ? 'Admin' : 'User'} · SensorTE2`);
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [sensors, setSensors] = useState([]);

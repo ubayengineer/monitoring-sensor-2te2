@@ -63,7 +63,7 @@ export default function Home() {
               <div><p className="section-kicker">Wilayah {String(index + 1).padStart(2, '0')}</p><h3>{name}</h3><p>Pemantauan area {regionDescriptions[index]}</p></div>
               <div className="kecamatan-card-links">
                 <a href={`/?wilayah=${encodeURIComponent(name)}#lokasi-sensor`}>Lihat Peta</a>
-                <Link to={`/dashboard?wilayah=${encodeURIComponent(name)}`}>Dashboard &rarr;</Link>
+                <Link to={`/dashboard?wilayah=${encodeURIComponent(name)}`}>Data &amp; Grafik &rarr;</Link>
               </div>
             </article>
           ))}

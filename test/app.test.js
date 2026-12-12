@@ -136,6 +136,7 @@ async function runTests() {
     assert.strictEqual(frontendBundle.status, 200);
     assert(frontendBundle.text.includes('maps.google.com/maps'));
     assert(frontendBundle.text.includes('challenges.cloudflare.com'));
+    assert(frontendBundle.text.includes('/dashboard?wilayah='));
     for (const region of REGIONS) {
       assert(frontendBundle.text.includes(region), `React app missing region ${region}`);
     }
@@ -234,6 +235,12 @@ async function runTests() {
     assert.strictEqual(userLogin.json.redirectTo, '/dashboard/user');
     const userCookie = extractCookie(userLogin.headers['set-cookie']);
 
+    const regionDashboard = await request(server, 'GET', '/dashboard?wilayah=Balikpapan%20Timur', {
+      headers: { Cookie: userCookie }
+    });
+    assert.strictEqual(regionDashboard.status, 302);
+    assert.strictEqual(regionDashboard.headers.location, '/dashboard/user?wilayah=Balikpapan%20Timur');
+
     const userDash = await request(server, 'GET', '/dashboard/user', {
       headers: { Cookie: userCookie }
     });
@@ -244,6 +251,13 @@ async function runTests() {
     });
     assert.strictEqual(userReadingTimur.status, 200);
     assert(Array.isArray(userReadingTimur.json) && userReadingTimur.json.length > 0);
+
+    const userHistoryTimur = await request(server, 'GET', '/api/history?wilayah=Balikpapan%20Timur', {
+      headers: { Cookie: userCookie }
+    });
+    assert.strictEqual(userHistoryTimur.status, 200);
+    assert(Array.isArray(userHistoryTimur.json) && userHistoryTimur.json.length > 0);
+    assert(userHistoryTimur.json.every((record) => record.wilayah === 'Balikpapan Timur' || record.wilayah.startsWith('Balikpapan Timur ')));
 
     const userAdminPage = await request(server, 'GET', '/dashboard/admin', {
       headers: { Cookie: userCookie }

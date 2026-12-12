@@ -107,7 +107,7 @@ export function PublicLayout({ children, page }) {
                 <Link
                   className="submenu-link"
                   key={region}
-                  to={`/?wilayah=${encodeURIComponent(region)}#lokasi-sensor`}
+                  to={`/dashboard?wilayah=${encodeURIComponent(region)}`}
                   onClick={() => setMenuOpen(false)}
                 >
                   <span>{region}</span><span className="submenu-dot" aria-hidden="true" />
