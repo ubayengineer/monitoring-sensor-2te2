@@ -3,15 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f7f4">
-  <title>Login Dashboard — Sensorly</title>
+  <meta name="theme-color" content="#eff3f5">
+  <title>Login Dashboard — Sensor 2TE2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/login.css">
   <script src="/js/login.js" defer></script>
 </head>
 <body>
   <main class="login-layout">
     <section class="login-intro" aria-labelledby="intro-title">
-      <a class="brand" href="/" aria-label="Kembali ke beranda Sensorly">
+      <a class="brand" href="/" aria-label="Kembali ke beranda Sensor 2TE2">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 3v3m0 12v3M5.64 5.64l2.12 2.12m8.48 8.48 2.12 2.12M3 12h3m12 0h3M5.64 18.36l2.12-2.12m8.48-8.48 2.12-2.12"/>
@@ -19,16 +22,16 @@
             <circle cx="12" cy="12" r="1" fill="currentColor"/>
           </svg>
         </span>
-        Sensorly
+        Sensor 2TE2
       </a>
       <div class="intro-copy">
-        <p class="eyebrow">Akses Dashboard Terproteksi</p>
-        <h1 id="intro-title">Monitoring sensor 6 kecamatan Balikpapan.</h1>
-        <p>Masuk dengan akun Anda untuk membuka dashboard sesuai peran—akses pemantauan terbatas untuk User atau kontrol penuh termasuk peninjauan akun untuk Admin.</p>
+        <p class="eyebrow">Area pemantauan</p>
+        <h1 id="intro-title">Data sensor dalam satu pandangan.</h1>
+        <p>Masuk untuk melihat kondisi sensor per kelompok wilayah, grafik pembacaan, dan riwayat data.</p>
       </div>
       <div class="intro-caption">
         <span class="pulse-dot"></span>
-        <span>Suhu · Asap · Udara · Anti Brute Force</span>
+        Suhu · Kelembapan · Asap
       </div>
     </section>
 
@@ -47,16 +50,9 @@
             <path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>
           </svg>
         </div>
-        <p class="card-eyebrow">Dashboard Sensorly</p>
+        <p class="card-eyebrow">Dashboard Sensor 2TE2</p>
         <h2 id="login-title">Selamat datang</h2>
-        <p class="card-description">Masukkan kredensial akun User atau Admin untuk melanjutkan.</p>
-
-        <div class="security-badge" id="security-policy-note">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/>
-          </svg>
-          <span>Dilindungi sistem anti brute force (batas percobaan &amp; penguncian otomatis).</span>
-        </div>
+        <p class="card-description">Masukkan akun Anda untuk melanjutkan.</p>
 
         <form id="login-form">
           <label for="nama">Nama pengguna</label>
@@ -67,12 +63,7 @@
           </div>
           <input id="password" name="password" type="password" autocomplete="current-password" required>
 
-          <div class="turnstile-container" id="turnstile-container" hidden>
-            <div id="turnstile-widget"></div>
-          </div>
           <p class="login-error" id="login-error" role="alert" hidden></p>
-          <p class="login-lockout" id="login-lockout" role="alert" hidden></p>
-
           <button class="login-button" id="login-button" type="submit">
             <span>Masuk ke dashboard</span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -81,9 +72,9 @@
           </button>
         </form>
 
-        <p class="login-footnote" id="login-footnote">Akses dashboard hanya untuk pengguna yang terdaftar dan aktif.</p>
+        <p class="login-footnote">Akses dashboard hanya untuk pengguna atau owner yang terdaftar.</p>
       </div>
-      <p class="copyright">Sensorly · Sistem Monitoring Sensor Kecamatan Balikpapan</p>
+      <p class="copyright">Sensor 2TE2 · Sistem Monitoring Sensor Kelas</p>
     </section>
   </main>
 </body>
