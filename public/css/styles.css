@@ -746,6 +746,7 @@ footer {
   body.menu-open .sidebar { transform: translateX(0); }
   .mobile-brand { display: inline-flex; }
   .menu-toggle { display: inline-flex; }
+  .desktop-sidebar-toggle { display: none; }
   .page-shell { width: min(1000px, calc(100% - 40px)); }
 }
 
