@@ -4,235 +4,155 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f7f4">
-  <meta name="description" content="Sensorly — Web monitoring data sensor suhu, asap, dan kualitas udara yang tersebar di 6 kecamatan Kota Balikpapan.">
-  <title>Sensorly — Monitoring Sensor Kecamatan Balikpapan</title>
-  <link rel="stylesheet" href="/css/styles.css">
+  <meta name="description" content="Kenali Sensorly, sistem monitoring sensor lingkungan kelas dan lokasi penempatannya.">
+  <title>Sensorly — Beranda</title>
+  <link rel="stylesheet" href="css/styles.css">
 </head>
-<body data-page="home">
-  <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Sensorly, beranda">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v3m0 12v3M5.64 5.64l2.12 2.12m8.48 8.48 2.12 2.12M3 12h3m12 0h3M5.64 18.36l2.12-2.12m8.48-8.48 2.12-2.12"/>
+            <circle cx="12" cy="12" r="4"/>
+            <circle cx="12" cy="12" r="1" fill="currentColor"/>
+          </svg>
+        </span>
+        Sensorly
+      </a>
+      <div class="header-actions">
+        <span class="home-label">Beranda</span>
+        <button class="menu-toggle" id="menu-open" type="button" aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"/>
+          </svg>
+        </button>
+      </div>
+    </header>
 
-  <div class="app-layout">
-    <aside class="sidebar" id="sidebar" aria-label="Menu utama">
-      <div class="sidebar-header">
-        <a class="brand" href="/" aria-label="Sensorly, beranda">
-          <span class="brand-mark" aria-hidden="true">
+    <main>
+      <section class="hero" id="beranda" aria-labelledby="hero-title">
+        <div class="hero-content">
+          <div class="eyebrow"><span class="eyebrow-line"></span> Kenali Sensorly</div>
+          <h1 id="hero-title">Lingkungan kelas yang lebih terpantau.</h1>
+          <p>Sensorly membantu memantau suhu, asap, dan kondisi udara di lingkungan kelas. Semua informasi sensor dirancang agar mudah dipahami dan dapat diakses dalam satu tempat.</p>
+
+        </div>
+      </section>
+
+      <section class="intro-section" id="tentang" aria-labelledby="about-title">
+        <div>
+          <p class="section-kicker">Tentang Sensorly</p>
+          <h2 id="about-title">Mengenal kondisi ruang belajar, lebih mudah.</h2>
+        </div>
+        <p class="intro-copy">Sensorly adalah halaman informasi untuk sistem pemantauan sensor kelas. Sensor yang ditempatkan di area pemantauan mengirimkan pembacaan untuk membantu mengenali kondisi lingkungan. Beranda ini menjadi titik awal untuk mengenal sistem dan melihat lokasi penempatan sensor.</p>
+      </section>
+
+      <section class="feature-grid" aria-label="Informasi yang dipantau">
+        <article class="feature-card">
+          <span class="feature-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 3v3m0 12v3M5.64 5.64l2.12 2.12m8.48 8.48 2.12 2.12M3 12h3m12 0h3M5.64 18.36l2.12-2.12m8.48-8.48 2.12-2.12"/>
-              <circle cx="12" cy="12" r="4"/>
-              <circle cx="12" cy="12" r="1" fill="currentColor"/>
+              <path d="M14 14.76V5a2 2 0 0 0-4 0v9.76a4 4 0 1 0 4 0Z"/><path d="M12 11v7"/>
             </svg>
           </span>
-          Sensorly
-        </a>
-        <button class="sidebar-close" id="menu-close" type="button" aria-label="Tutup menu">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-            <path d="m6 6 12 12M18 6 6 18"/>
-          </svg>
-        </button>
-      </div>
+          <h3>Suhu</h3>
+          <p>Pembacaan suhu dari sensor di area kelas.</p>
+        </article>
+        <article class="feature-card">
+          <span class="feature-icon amber" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3c1.4 2.2.5 3.8-.4 5.1-1 1.3-1.6 2.3-.9 3.6.4.7 1.1 1.1 1.9 1.1 1.4 0 2.4-1.2 2.2-2.6 2.2 1.7 3.2 3.5 3.2 5.7a6 6 0 0 1-12 0c0-2.4 1.2-4.5 3.3-6.4C9.2 7.3 10.1 5 12 3Z"/>
+            </svg>
+          </span>
+          <h3>Asap</h3>
+          <p>Pemantauan pembacaan sensor asap di ruang kelas.</p>
+        </article>
+        <article class="feature-card">
+          <span class="feature-icon blue" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 8h12a2.5 2.5 0 1 0-2.5-2.5M2 12h17a2.5 2.5 0 1 1-2.5 2.5M4 16h8a2.5 2.5 0 1 1-2.5 2.5"/>
+            </svg>
+          </span>
+          <h3>Udara</h3>
+          <p>Data sensor udara ditampilkan sebagai informasi pemantauan.</p>
+        </article>
+      </section>
 
-      <p class="nav-label">Menu Utama</p>
-      <nav class="sidebar-nav">
-        <a class="nav-link active" href="/" aria-current="page">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1Z"/>
-          </svg>
-          Beranda
-        </a>
-
-        <a class="nav-link" href="/portofolio">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 6-7"/>
-          </svg>
-          Portofolio
-        </a>
-
-        <a class="nav-link" href="/dashboard">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/>
-          </svg>
-          Dashboard
-        </a>
-
-        <button class="nav-accordion-trigger" id="lokasi-toggle" type="button" aria-expanded="false" aria-controls="lokasi-submenu">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10Z"/><circle cx="12" cy="11" r="2.2"/>
-          </svg>
-          <span>Lokasi</span>
-          <svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m6 9 6 6 6-6"/>
-          </svg>
-        </button>
-
-        <div class="nav-submenu" id="lokasi-submenu" hidden>
-          <a class="submenu-link active" href="#lokasi-sensor" data-region="Balikpapan Utara">
-            <span>Balikpapan Utara</span><span class="submenu-dot" aria-hidden="true"></span>
-          </a>
-          <a class="submenu-link" href="#lokasi-sensor" data-region="Balikpapan Selatan">
-            <span>Balikpapan Selatan</span><span class="submenu-dot" aria-hidden="true"></span>
-          </a>
-          <a class="submenu-link" href="#lokasi-sensor" data-region="Balikpapan Timur">
-            <span>Balikpapan Timur</span><span class="submenu-dot" aria-hidden="true"></span>
-          </a>
-          <a class="submenu-link" href="#lokasi-sensor" data-region="Balikpapan Barat">
-            <span>Balikpapan Barat</span><span class="submenu-dot" aria-hidden="true"></span>
-          </a>
-          <a class="submenu-link" href="#lokasi-sensor" data-region="Balikpapan Tengah">
-            <span>Balikpapan Tengah</span><span class="submenu-dot" aria-hidden="true"></span>
-          </a>
-          <a class="submenu-link" href="#lokasi-sensor" data-region="Balikpapan Kota">
-            <span>Balikpapan Kota</span><span class="submenu-dot" aria-hidden="true"></span>
-          </a>
+      <section class="map-section" id="lokasi-sensor" aria-labelledby="map-title">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">Lokasi perangkat</p>
+            <h2 id="map-title">Peta penempatan sensor</h2>
+          </div>
+          <span class="map-status">Titik simulasi</span>
         </div>
-      </nav>
-
-      <div class="sidebar-note">
-        <strong>Akses Dashboard Terproteksi</strong><br>
-        Masuk terlebih dahulu untuk melihat grafik dan data sensor per kecamatan. Sistem memisahkan tampilan User dan Admin.
-        <br>
-        <a class="sidebar-note-cta" href="/login">Masuk sekarang &rarr;</a>
-      </div>
-    </aside>
-
-    <div class="main-area">
-      <div class="page-shell">
-        <header class="topbar">
-          <div class="topbar-left">
-            <button class="menu-toggle" id="menu-open" type="button" aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-                <path d="M4 7h16M4 12h16M4 17h16"/>
+        <div class="map-card">
+          <div class="map-canvas">
+            <iframe
+              title="Peta OpenStreetMap dengan titik lokasi simulasi sensor di Balikpapan"
+              src="https://www.openstreetmap.org/export/embed.html?bbox=116.8029%2C-1.2879%2C116.9029%2C-1.1879&amp;layer=mapnik&amp;marker=-1.2379%2C116.8529"
+              loading="lazy"
+              referrerpolicy="no-referrer">
+            </iframe>
+          </div>
+          <div class="map-details">
+            <p class="section-kicker">Informasi peta</p>
+            <h3>Koordinat simulasi</h3>
+            <p><strong>-1.2379, 116.8529</strong><br>Balikpapan, Indonesia</p>
+            <div class="location-note">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>
               </svg>
-              Menu
-            </button>
-            <a class="brand mobile-brand" href="/">
-              <span class="brand-mark" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 3v3m0 12v3M5.64 5.64l2.12 2.12m8.48 8.48 2.12 2.12M3 12h3m12 0h3M5.64 18.36l2.12-2.12m8.48-8.48 2.12-2.12"/>
-                  <circle cx="12" cy="12" r="4"/>
-                  <circle cx="12" cy="12" r="1" fill="currentColor"/>
-                </svg>
-              </span>
-              Sensorly
-            </a>
-            <span class="home-label">Monitoring 6 Kecamatan Balikpapan</span>
+              <span>Lokasi ini hanya contoh untuk pratinjau. Ganti dengan koordinat sensor yang sebenarnya sebelum digunakan.</span>
+            </div>
+            <a class="map-link" href="https://www.openstreetmap.org/?mlat=-1.2379&amp;mlon=116.8529#map=14/-1.2379/116.8529" target="_blank" rel="noopener noreferrer">Buka peta lebih besar</a>
           </div>
+        </div>
+      </section>
+    </main>
 
-          <div class="header-actions">
-            <a class="topbar-login" href="/dashboard">Masuk ke Dashboard</a>
-          </div>
-        </header>
-
-        <main>
-          <section class="hero" id="beranda" aria-labelledby="hero-title">
-            <div class="hero-content">
-              <div class="eyebrow"><span class="eyebrow-line"></span> Sistem Monitoring Sensor Terpadu</div>
-              <h1 id="hero-title">Pantau kondisi sensor di seluruh kecamatan Balikpapan.</h1>
-              <p>Sensorly adalah platform pemantauan data sensor lingkungan—suhu, asap, dan kualitas udara—dari perangkat yang tersebar di Balikpapan Utara, Selatan, Timur, Barat, Tengah, dan Kota dalam satu portal terstruktur.</p>
-              <div class="hero-actions">
-                <a class="hero-link" href="/dashboard">
-                  Buka Dashboard
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M5 12h14m-6-6 6 6-6 6"/>
-                  </svg>
-                </a>
-                <a class="hero-link secondary" href="#lokasi-sensor">Lihat Peta Kecamatan</a>
-              </div>
-            </div>
-          </section>
-
-          <section class="intro-section" id="tentang" aria-labelledby="about-title">
-            <div>
-              <p class="section-kicker">Tentang Web</p>
-              <h2 id="about-title">Pemantauan real-time dengan kontrol akses terpisah.</h2>
-            </div>
-            <p class="intro-copy">Setiap titik sensor di enam kecamatan Kota Balikpapan mengirimkan pembacaan melalui protokol MQTT ke server pusat untuk disimpan dan dianalisis. Pengunjung dapat mengenal sebaran wilayah melalui halaman utama dan portofolio, sementara akses ke data dashboard dilindungi halaman login dengan pengamanan anti brute force serta pemisahan peran antara User (pemantauan terbatas) dan Admin (akses penuh termasuk peninjauan akun).</p>
-          </section>
-
-          <section class="feature-grid" aria-label="Parameter yang dipantau">
-            <article class="feature-card">
-              <span class="feature-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M14 14.76V5a2 2 0 0 0-4 0v9.76a4 4 0 1 0 4 0Z"/><path d="M12 11v7"/>
-                </svg>
-              </span>
-              <h3>Suhu Lingkungan</h3>
-              <p>Mengukur suhu area pemantauan di setiap kecamatan secara berkala dalam satuan °C.</p>
-            </article>
-            <article class="feature-card">
-              <span class="feature-icon amber" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 3c1.4 2.2.5 3.8-.4 5.1-1 1.3-1.6 2.3-.9 3.6.4.7 1.1 1.1 1.9 1.1 1.4 0 2.4-1.2 2.2-2.6 2.2 1.7 3.2 3.5 3.2 5.7a6 6 0 0 1-12 0c0-2.4 1.2-4.5 3.3-6.4C9.2 7.3 10.1 5 12 3Z"/>
-                </svg>
-              </span>
-              <h3>Deteksi Asap</h3>
-              <p>Memantau kepekatan partikel asap dari perangkat sensor lapangan untuk deteksi dini potensi bahaya.</p>
-            </article>
-            <article class="feature-card">
-              <span class="feature-icon blue" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M3 8h12a2.5 2.5 0 1 0-2.5-2.5M2 12h17a2.5 2.5 0 1 1-2.5 2.5M4 16h8a2.5 2.5 0 1 1-2.5 2.5"/>
-                </svg>
-              </span>
-              <h3>Kualitas Udara</h3>
-              <p>Menyajikan indeks pembacaan udara mentah untuk klasifikasi kondisi Aman, Waspada, atau Bahaya.</p>
-            </article>
-          </section>
-
-          <section class="map-section" id="lokasi-sensor" aria-labelledby="map-title">
-            <div class="section-heading">
-              <div>
-                <p class="section-kicker">Sebaran Wilayah</p>
-                <h2 id="map-title">Peta Lokasi Sensor Kecamatan</h2>
-              </div>
-              <span class="map-status" id="map-region-badge">Balikpapan Utara</span>
-            </div>
-
-            <div class="region-selector-pills" id="landing-region-pills" role="tablist" aria-label="Pilih kecamatan Balikpapan">
-              <button class="region-pill active" type="button" data-region="Balikpapan Utara">Balikpapan Utara</button>
-              <button class="region-pill" type="button" data-region="Balikpapan Selatan">Balikpapan Selatan</button>
-              <button class="region-pill" type="button" data-region="Balikpapan Timur">Balikpapan Timur</button>
-              <button class="region-pill" type="button" data-region="Balikpapan Barat">Balikpapan Barat</button>
-              <button class="region-pill" type="button" data-region="Balikpapan Tengah">Balikpapan Tengah</button>
-              <button class="region-pill" type="button" data-region="Balikpapan Kota">Balikpapan Kota</button>
-            </div>
-
-            <div class="map-card">
-              <div class="map-canvas">
-                <iframe
-                  id="region-map-frame"
-                  title="Peta OpenStreetMap wilayah kecamatan Balikpapan"
-                  src="https://www.openstreetmap.org/export/embed.html?bbox=116.8135%2C-1.2485%2C116.9135%2C-1.1485&amp;layer=mapnik&amp;marker=-1.1985%2C116.8635"
-                  loading="lazy"
-                  referrerpolicy="no-referrer">
-                </iframe>
-              </div>
-              <div class="map-details">
-                <p class="section-kicker">Informasi Kecamatan</p>
-                <h3 id="map-region-name">Balikpapan Utara</h3>
-                <p><strong id="map-region-coords">-1.1985, 116.8635</strong><br><span id="map-region-coverage">Kawasan Karang Joang, Batu Ampar, Gunung Samarinda, dan Graha Indah</span></p>
-                <div class="location-note">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>
-                  </svg>
-                  <span>Untuk melihat pembacaan angka sensor, grafik riwayat, dan status perangkat di kecamatan ini, silakan masuk ke dashboard.</span>
-                </div>
-                <div class="map-actions">
-                  <a class="map-dashboard-btn" id="map-dashboard-link" href="/dashboard?wilayah=Balikpapan%20Utara">Pantau di Dashboard</a>
-                  <a class="map-link" id="map-external-link" href="https://www.openstreetmap.org/?mlat=-1.1985&amp;mlon=116.8635#map=13/-1.1985/116.8635" target="_blank" rel="noopener noreferrer">Buka peta penuh</a>
-                </div>
-              </div>
-            </div>
-          </section>
-        </main>
-
-        <footer>
-          <span>Sensorly · Sistem Monitoring Sensor Kecamatan Balikpapan</span>
-          <span>6 Wilayah Pemantauan · Login &amp; Anti Brute Force</span>
-        </footer>
-      </div>
-    </div>
+    <footer>
+      <span>Sensorly · Sistem Monitoring Sensor Kelas</span>
+      <span>Beranda informasi Sensorly</span>
+    </footer>
   </div>
 
-  <script src="/js/main.js" defer></script>
+  <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+  <aside class="sidebar" id="sidebar" aria-label="Menu utama" aria-hidden="true" inert>
+    <div class="sidebar-header">
+      <span class="sidebar-title">Menu navigasi</span>
+      <button class="sidebar-close" id="menu-close" type="button" aria-label="Tutup menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <path d="m6 6 12 12M18 6 6 18"/>
+        </svg>
+      </button>
+    </div>
+    <p class="nav-label">Halaman</p>
+    <nav class="sidebar-nav">
+      <a class="nav-link active" href="#beranda" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1Z"/>
+        </svg>
+        Beranda
+      </a>
+      <a class="nav-link" href="/login">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/>
+        </svg>
+        Dashboard
+      </a>
+      <a class="nav-link disabled" href="#portofolio" aria-disabled="true" tabindex="-1">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 6-7"/>
+        </svg>
+        Portofolio
+        <span class="coming-soon">Segera</span>
+      </a>
+    </nav>
+    <div class="sidebar-note">Masuk untuk membuka dashboard pemantauan sensor.</div>
+  </aside>
+
+  <script src="js/main.js" defer></script>
 </body>
 </html>
