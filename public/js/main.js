@@ -115,11 +115,9 @@ function selectRegionOnHome(regionName, options = { scroll: false }) {
   const mapExternalLink = document.getElementById('map-external-link');
 
   if (mapFrame) {
-    const [minLon, minLat, maxLon, maxLat] = info.bbox;
-    const bboxParam = encodeURIComponent(`${minLon},${minLat},${maxLon},${maxLat}`);
-    const markerParam = encodeURIComponent(`${info.lat},${info.lon}`);
-    mapFrame.src = `https://www.openstreetmap.org/export/embed.html?bbox=${bboxParam}&layer=mapnik&marker=${markerParam}`;
-    mapFrame.title = `Peta OpenStreetMap ${info.name}`;
+    const coordinates = encodeURIComponent(`${info.lat},${info.lon}`);
+    mapFrame.src = `https://maps.google.com/maps?q=${coordinates}&z=14&output=embed`;
+    mapFrame.title = `Google Maps ${info.name}`;
   }
   if (mapBadge) mapBadge.textContent = info.name;
   if (mapName) mapName.textContent = info.name;
@@ -129,7 +127,8 @@ function selectRegionOnHome(regionName, options = { scroll: false }) {
     mapDashboardLink.href = `/dashboard?wilayah=${encodeURIComponent(info.name)}`;
   }
   if (mapExternalLink) {
-    mapExternalLink.href = `https://www.openstreetmap.org/?mlat=${info.lat}&mlon=${info.lon}#map=13/${info.lat}/${info.lon}`;
+    const coordinates = encodeURIComponent(`${info.lat},${info.lon}`);
+    mapExternalLink.href = `https://www.google.com/maps/search/?api=1&query=${coordinates}`;
   }
 
   document.querySelectorAll('#landing-region-pills .region-pill').forEach((pill) => {

@@ -4,9 +4,13 @@ const loginError = document.getElementById('login-error');
 const loginLockout = document.getElementById('login-lockout');
 const securityPolicyNote = document.getElementById('security-policy-note');
 const loginFootnote = document.getElementById('login-footnote');
+const turnstileContainer = document.getElementById('turnstile-container');
 
 const urlParams = new URLSearchParams(window.location.search);
 let lockoutTimer = null;
+let turnstileRequired = false;
+let turnstileWidgetId = null;
+let turnstileToken = '';
 
 const accountStatus = urlParams.get('status');
 if (accountStatus === 'suspended') {
@@ -55,6 +59,42 @@ function startLockoutCountdown(seconds, baseMessage) {
   }, 1000);
 }
 
+function showTurnstileLoadError() {
+  loginError.textContent = 'Verifikasi Cloudflare tidak dapat dimuat. Periksa koneksi lalu muat ulang halaman.';
+  loginError.hidden = false;
+}
+
+function loadTurnstile(siteKey) {
+  turnstileRequired = true;
+  turnstileContainer.hidden = false;
+
+  const script = document.createElement('script');
+  script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+  script.async = true;
+  script.defer = true;
+  script.addEventListener('load', () => {
+    if (!window.turnstile) {
+      showTurnstileLoadError();
+      return;
+    }
+
+    window.turnstile.ready(() => {
+      turnstileWidgetId = window.turnstile.render('#turnstile-widget', {
+        sitekey: siteKey,
+        action: 'login',
+        callback: (token) => { turnstileToken = token; },
+        'expired-callback': () => { turnstileToken = ''; },
+        'error-callback': () => {
+          turnstileToken = '';
+          showTurnstileLoadError();
+        }
+      });
+    });
+  });
+  script.addEventListener('error', showTurnstileLoadError);
+  document.head.appendChild(script);
+}
+
 async function loadAuthInfo() {
   try {
     const response = await fetch('/api/auth-info', { cache: 'no-store' });
@@ -69,6 +109,9 @@ async function loadAuthInfo() {
     if (info.localDemoMode && loginFootnote) {
       loginFootnote.textContent = 'Mode penyimpanan lokal aktif (tanpa MySQL). Akun demo tersedia: admin & user (lihat README.md).';
     }
+    if (info.turnstile && info.turnstile.enabled && info.turnstile.siteKey) {
+      loadTurnstile(info.turnstile.siteKey);
+    }
   } catch (error) {
     // Non-critical info fetch
   }
@@ -78,6 +121,13 @@ loginForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   loginError.hidden = true;
   loginLockout.hidden = true;
+
+  if (turnstileRequired && !turnstileToken) {
+    loginError.textContent = 'Selesaikan verifikasi Cloudflare sebelum login.';
+    loginError.hidden = false;
+    return;
+  }
+
   loginButton.disabled = true;
 
   const formData = new FormData(loginForm);
@@ -88,6 +138,7 @@ loginForm.addEventListener('submit', async (event) => {
       body: JSON.stringify({
         nama: formData.get('nama'),
         password: formData.get('password'),
+        turnstileToken,
         next: urlParams.get('next') || ''
       })
     });
@@ -110,6 +161,11 @@ loginForm.addEventListener('submit', async (event) => {
     loginError.textContent = error.message || 'Tidak dapat terhubung ke server.';
     loginError.hidden = false;
     loginButton.disabled = false;
+  } finally {
+    if (turnstileRequired && turnstileWidgetId !== null && window.turnstile) {
+      window.turnstile.reset(turnstileWidgetId);
+      turnstileToken = '';
+    }
   }
 });
 

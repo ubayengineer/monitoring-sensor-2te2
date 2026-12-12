@@ -60,6 +60,45 @@ function extractCookie(setCookieHeader) {
   return setCookieHeader[0].split(';')[0];
 }
 
+async function testTurnstileProtection(db) {
+  const { app } = createApp({
+    db,
+    sessionSecret: 'test-turnstile-session-secret-with-at-least-32-chars',
+    turnstileSiteKey: 'test-turnstile-site-key',
+    turnstileSecretKey: 'test-turnstile-secret-key',
+    verifyTurnstileToken: async ({ token, secretKey }) =>
+      token === 'valid-token' && secretKey === 'test-turnstile-secret-key'
+  });
+  const server = await new Promise((resolve) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+  });
+
+  try {
+    const authInfo = await request(server, 'GET', '/api/auth-info');
+    assert.deepStrictEqual(authInfo.json.turnstile, {
+      enabled: true,
+      siteKey: 'test-turnstile-site-key'
+    });
+
+    const missingToken = await request(server, 'POST', '/api/login', {
+      body: { nama: 'admin', password: 'AdminSensorly!23' }
+    });
+    assert.strictEqual(missingToken.status, 400);
+
+    const invalidToken = await request(server, 'POST', '/api/login', {
+      body: { nama: 'admin', password: 'AdminSensorly!23', turnstileToken: 'invalid-token' }
+    });
+    assert.strictEqual(invalidToken.status, 403);
+
+    const validToken = await request(server, 'POST', '/api/login', {
+      body: { nama: 'admin', password: 'AdminSensorly!23', turnstileToken: 'valid-token' }
+    });
+    assert.strictEqual(validToken.status, 200);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
 async function runTests() {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sensorly-test-'));
   const tempDbPath = path.join(tempDir, 'test_db.json');
@@ -87,6 +126,8 @@ async function runTests() {
     assert(home.text.includes('Portofolio'));
     assert(home.text.includes('Dashboard'));
     assert(home.text.includes('Lokasi'));
+    assert(home.text.includes('maps.google.com/maps'));
+    assert(!home.text.includes('openstreetmap.org'));
     for (const region of REGIONS) {
       assert(home.text.includes(region), `Landing page missing region ${region}`);
     }
@@ -214,7 +255,9 @@ async function runTests() {
     });
     assert.strictEqual(suspendedLogin.status, 403);
 
-    console.log('Semua pengujian lulus (6 kecamatan, sidebar, anti-brute-force, user vs admin RBAC).');
+    await testTurnstileProtection(db);
+
+    console.log('Semua pengujian lulus (Google Maps, Turnstile, anti-brute-force, dan user vs admin RBAC).');
   } finally {
     await new Promise((resolve) => server.close(resolve));
     fs.rmSync(tempDir, { recursive: true, force: true });

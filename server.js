@@ -38,6 +38,8 @@ const SESSION_COOKIE = 'sensorly_session';
 const SESSION_TTL_SECONDS = 8 * 60 * 60;
 const VALID_ROLES = new Set(['user', 'admin']);
 const VALID_STATUSES = new Set(['active', 'pending', 'suspended']);
+const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+const TURNSTILE_VERIFY_TIMEOUT_MS = 5000;
 
 function resolveSessionSecret() {
   const configured = process.env.SESSION_SECRET;
@@ -89,10 +91,46 @@ function csvCell(value) {
   return `"${String(value == null ? '' : value).replace(/"/g, '""')}"`;
 }
 
+async function verifyCloudflareTurnstileToken({ token, secretKey, remoteIp }) {
+  const body = new URLSearchParams({ secret: secretKey, response: token });
+  if (remoteIp) body.set('remoteip', remoteIp);
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), TURNSTILE_VERIFY_TIMEOUT_MS);
+  try {
+    const response = await fetch(TURNSTILE_VERIFY_URL, {
+      method: 'POST',
+      body,
+      signal: controller.signal
+    });
+    if (!response.ok) {
+      throw new Error(`Turnstile Siteverify returned HTTP ${response.status}.`);
+    }
+
+    const result = await response.json();
+    return result.success === true && result.action === 'login';
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 function createApp(options = {}) {
   const db = options.db || createDatabaseStore();
   const rateLimiter = options.rateLimiter || new LoginRateLimiter(options.rateLimiterConfig);
   const sessionSecret = options.sessionSecret || resolveSessionSecret();
+  const siteKeyValue = options.turnstileSiteKey ?? process.env.CLOUDFLARE_TURNSTILE_SITE_KEY ?? '';
+  const secretKeyValue = options.turnstileSecretKey ?? process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY ?? '';
+  const turnstileSiteKey = typeof siteKeyValue === 'string' ? siteKeyValue.trim() : '';
+  const turnstileSecretKey = typeof secretKeyValue === 'string' ? secretKeyValue.trim() : '';
+  const turnstileEnabled = Boolean(turnstileSiteKey && turnstileSecretKey);
+  const verifyTurnstileToken = options.verifyTurnstileToken || verifyCloudflareTurnstileToken;
+
+  if (Boolean(turnstileSiteKey) !== Boolean(turnstileSecretKey)) {
+    throw new Error('CLOUDFLARE_TURNSTILE_SITE_KEY and CLOUDFLARE_TURNSTILE_SECRET_KEY must both be set.');
+  }
+  if (process.env.NODE_ENV === 'production' && !turnstileEnabled) {
+    throw new Error('Cloudflare Turnstile keys must be set in production.');
+  }
 
   const app = express();
   app.set('trust proxy', 1);
@@ -241,6 +279,10 @@ function createApp(options = {}) {
         maxAccountFailures: rateLimiter.config.maxAccountFailures,
         windowMinutes: Math.round(rateLimiter.config.windowMs / 60000),
         baseLockMinutes: Math.round(rateLimiter.config.baseAccountLockMs / 60000)
+      },
+      turnstile: {
+        enabled: turnstileEnabled,
+        siteKey: turnstileEnabled ? turnstileSiteKey : null
       }
     });
   });
@@ -264,7 +306,7 @@ function createApp(options = {}) {
 
   app.post('/api/login', async (req, res) => {
     res.set('Cache-Control', 'no-store');
-    const { nama, password, next: requestedNext } = req.body || {};
+    const { nama, password, next: requestedNext, turnstileToken } = req.body || {};
     const trimmedName = typeof nama === 'string' ? nama.trim() : '';
 
     if (!trimmedName || typeof password !== 'string' || !password) {
@@ -285,6 +327,27 @@ function createApp(options = {}) {
         retryAfterSeconds: rateStatus.retryAfterSeconds,
         lockedUntil: rateStatus.lockedUntil
       });
+    }
+
+    if (turnstileEnabled) {
+      const token = typeof turnstileToken === 'string' ? turnstileToken.trim() : '';
+      if (!token || token.length > 2048) {
+        return res.status(400).json({ error: 'Selesaikan verifikasi Cloudflare sebelum login.' });
+      }
+
+      try {
+        const verified = await verifyTurnstileToken({
+          token,
+          secretKey: turnstileSecretKey,
+          remoteIp: ip
+        });
+        if (verified !== true) {
+          return res.status(403).json({ error: 'Verifikasi Cloudflare gagal. Silakan coba kembali.' });
+        }
+      } catch (error) {
+        console.error('Gagal memverifikasi Cloudflare Turnstile:', error);
+        return res.status(503).json({ error: 'Layanan verifikasi keamanan sedang tidak tersedia.' });
+      }
     }
 
     try {

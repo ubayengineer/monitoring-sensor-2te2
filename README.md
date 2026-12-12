@@ -12,11 +12,12 @@ Sensorly adalah platform pemantauan data sensor lingkungan (suhu, asap, dan kual
 ## Fitur Utama
 
 1. **Landing Page & Sidebar Navigasi (`/`)**
-   - Penjelasan singkat sistem monitoring sensor dan peta interaktif per kecamatan.
+   - Penjelasan singkat sistem monitoring sensor dan peta Google Maps.
    - Sidebar berisi pilihan **Beranda**, **Portofolio** (`/portofolio`), **Dashboard** (`/dashboard`), dan **Lokasi** (sub-menu 6 kecamatan Balikpapan).
 2. **Autentikasi & Pengamanan Anti Brute Force (`/login`)**
    - Akses dashboard dilindungi cookie sesi `HttpOnly`, `SameSite=Strict`, bertanda tangan HMAC-SHA256.
    - Password di-hash menggunakan `bcryptjs`.
+   - Login dilindungi Cloudflare Turnstile; verifikasi token dilakukan server-side.
    - Proteksi anti brute force membatasi percobaan login gagal per akun+IP (maksimal 5 kali dalam 15 menit) dan per IP (maksimal 15 kali dalam 15 menit), mengembalikan HTTP `429` dengan header `Retry-After` serta penguncian bertahap.
 3. **Pemisahan Dashboard User dan Admin**
    - **Dashboard User (`/dashboard/user`) — Akses Terbatas**: menampilkan ringkasan 6 kecamatan, kartu sensor terkini, grafik tren, dan tabel riwayat secara baca-saja.
@@ -44,9 +45,30 @@ Salin `.env.example` menjadi `.env` lalu atur variabel berikut:
 
 - `DB_HOST`, `DB_USER`, `DB_PASS`, `DB_NAME`, `DB_PORT` (sudah mendukung koneksi MySQL Clever Cloud dengan `DB_CONNECTION_LIMIT=3`)
 - `SESSION_SECRET` (nilai acak minimal 32 karakter)
+- `CLOUDFLARE_TURNSTILE_SITE_KEY` dan `CLOUDFLARE_TURNSTILE_SECRET_KEY` (wajib pada production; gunakan key Turnstile yang domainnya sudah dikonfigurasi di Cloudflare)
 - `PORT` (opsional, default `8080`)
 - `MQTT_BROKER` (opsional, default `mqtt://broker.hivemq.com`)
 - `MQTT_TOPIC` (opsional, default `poltekba/2te2/sensor`)
+
+Cloudflare Turnstile dinonaktifkan untuk development hanya jika kedua key tidak diisi. Pada production, server menolak berjalan tanpa site key dan secret key; jangan pernah mengekspos secret key ke browser.
+
+### Deploy di Azure App Service
+
+Untuk aplikasi `monitoring-sensor-kelas`, tambahkan hostname berikut pada daftar domain widget Cloudflare Turnstile (tanpa protokol atau path):
+
+```text
+monitoring-sensor-kelas-a4htevgwd2fpcvgk.eastasia-01.azurewebsites.net
+```
+
+Di Azure Portal, buka **App Services → monitoring-sensor-kelas → Settings → Environment variables → App settings**. Tambahkan:
+
+- `CLOUDFLARE_TURNSTILE_SITE_KEY` — Site Key dari widget Cloudflare.
+- `CLOUDFLARE_TURNSTILE_SECRET_KEY` — Secret Key dari widget Cloudflare.
+- `NODE_ENV` — `production`.
+- `SESSION_SECRET` — secret acak minimal 32 karakter.
+- Variabel `DB_HOST`, `DB_USER`, `DB_PASS`, `DB_NAME`, dan `DB_PORT` jika memakai MySQL.
+
+Simpan perubahan lalu restart aplikasi (Azure biasanya melakukan restart setelah App Settings disimpan). Jangan masukkan Secret Key ke source code atau HTML. Peta Google Maps saat ini memakai URL embed dan tidak memerlukan Google Maps API key.
 
 Kompatibilitas skema MySQL Clever Cloud yang didukung secara otomatis:
 - `users`: mendukung kolom `username`, `nama`, `password` (bcrypt maupun legacy), `role` (`enum('owner','pengguna')` otomatis dipetakan ke `admin`/`user`), `status` (`enum('Acc','Reject','Pending')` otomatis dipetakan ke `active`/`suspended`/`pending`), `created_at`, `last_login_at`.
