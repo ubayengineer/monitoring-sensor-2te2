@@ -305,6 +305,60 @@ app.get('/api/lokasi', requireAuthentication, (req, res) => {
   );
 });
 
+// Sensor dianggap aktif bila ada data masuk dalam rentang ini
+const ACTIVE_WINDOW_SECONDS = 60;
+
+// Dipakai peta di halaman beranda (tanpa login). Hanya lokasi + status aktif/tidak, tanpa nilai sensor.
+app.get('/api/lokasi-publik', (req, res) => {
+  db.query(
+    `SELECT wilayah, nama_lokasi, alamat, latitude, longitude
+     FROM lokasi_alat
+     WHERE latitude IS NOT NULL AND longitude IS NOT NULL
+     ORDER BY wilayah ASC`,
+    (error, locationRows) => {
+      if (error) return reportDatabaseError(res, 'Lokasi alat belum dapat dimuat.', error);
+
+      // Umur data dihitung di database (NOW() vs waktu) agar tidak terpengaruh selisih zona waktu browser
+      const placeholders = KELOMPOK_LIST.map(() => '?').join(', ');
+      db.query(
+        `SELECT wilayah, sensor_id, TIMESTAMPDIFF(SECOND, MAX(waktu), NOW()) AS detik_lalu
+         FROM data_sensor
+         WHERE wilayah IN (${placeholders}) AND sensor_id IS NOT NULL
+         GROUP BY wilayah, sensor_id`,
+        KELOMPOK_LIST,
+        (statusError, statusRows) => {
+          if (statusError) console.error('Status alat belum dapat dihitung:', statusError.message);
+
+          const summary = {};
+          (statusRows || []).forEach((row) => {
+            const item = summary[row.wilayah] || (summary[row.wilayah] = { total: 0, aktif: 0, detikLalu: null });
+            const age = Math.max(0, Number(row.detik_lalu) || 0);
+            item.total += 1;
+            if (age <= ACTIVE_WINDOW_SECONDS) item.aktif += 1;
+            if (item.detikLalu === null || age < item.detikLalu) item.detikLalu = age;
+          });
+
+          res.set('Cache-Control', 'no-store');
+          return res.json(locationRows.map((row) => {
+            const info = summary[row.wilayah];
+            return {
+              wilayah: row.wilayah,
+              nama_lokasi: row.nama_lokasi,
+              alamat: row.alamat,
+              latitude: Number(row.latitude),
+              longitude: Number(row.longitude),
+              status: statusError ? null : !info ? 'belum_ada_data' : info.aktif > 0 ? 'aktif' : 'tidak_aktif',
+              sensor_aktif: info ? info.aktif : 0,
+              sensor_total: info ? info.total : 0,
+              detik_lalu: info ? info.detikLalu : null
+            };
+          }));
+        }
+      );
+    }
+  );
+});
+
 app.put('/api/lokasi/:wilayah', requireAuthentication, requireOwner, (req, res) => {
   const wilayah = req.params.wilayah;
   if (!KELOMPOK_LIST.includes(wilayah)) {
