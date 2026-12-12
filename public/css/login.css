@@ -1,11 +1,11 @@
 :root {
   color-scheme: light;
-  --ink: #17231e;
-  --muted: #738078;
-  --green: #237b54;
-  --green-dark: #15583b;
-  --paper: #f5f7f4;
-  --line: #e8ede8;
+  --ink: #10213b;
+  --muted: #66758a;
+  --green: #155eef;
+  --green-dark: #123b7a;
+  --paper: #f5f8fd;
+  --line: #e2eaf5;
 }
 
 * { box-sizing: border-box; }
@@ -38,8 +38,8 @@ a { color: inherit; text-decoration: none; }
   padding: 38px clamp(32px, 6vw, 82px);
   color: #fff;
   background:
-    radial-gradient(ellipse at 86% 22%, rgba(108, 186, 128, .28), transparent 34%),
-    linear-gradient(145deg, #15583b 0%, #237b54 62%, #338961 100%);
+    radial-gradient(ellipse at 86% 22%, rgba(108, 162, 255, .3), transparent 34%),
+    linear-gradient(145deg, #102d59 0%, #155eef 62%, #3185f5 100%);
 }
 
 .login-intro::after {
@@ -88,7 +88,7 @@ a { color: inherit; text-decoration: none; }
 
 .eyebrow {
   margin: 0 0 18px;
-  color: #d5efdc;
+  color: #dceaff;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 1.5px;
@@ -124,9 +124,9 @@ a { color: inherit; text-decoration: none; }
 .pulse-dot {
   width: 8px;
   height: 8px;
-  background: #a4e0af;
+  background: #a8c8ff;
   border-radius: 50%;
-  box-shadow: 0 0 0 5px rgba(164,224,175,.12);
+  box-shadow: 0 0 0 5px rgba(168,200,255,.16);
 }
 
 .login-side {
@@ -162,7 +162,7 @@ a { color: inherit; text-decoration: none; }
   place-items: center;
   margin-bottom: 24px;
   color: var(--green);
-  background: #e9f4eb;
+  background: #eaf2ff;
   border-radius: 15px;
 }
 
@@ -187,7 +187,7 @@ a { color: inherit; text-decoration: none; }
   padding: 0 13px;
   color: var(--ink);
   background: #fff;
-  border: 1px solid #dfe6e0;
+  border: 1px solid #dce5f2;
   border-radius: 10px;
   outline: none;
   font: inherit;
@@ -196,8 +196,8 @@ a { color: inherit; text-decoration: none; }
 }
 
 .login-card input:focus {
-  border-color: #54a174;
-  box-shadow: 0 0 0 3px rgba(35,123,84,.1);
+  border-color: #397bef;
+  box-shadow: 0 0 0 3px rgba(21,94,239,.12);
 }
 
 .password-label { margin-top: 18px; }
@@ -261,8 +261,8 @@ a { color: inherit; text-decoration: none; }
   margin-bottom: 20px;
   padding: 10px 12px;
   color: var(--green-dark);
-  background: #edf6ef;
-  border: 1px solid #d5e8d9;
+  background: #f0f5ff;
+  border: 1px solid #d6e3fb;
   border-radius: 10px;
   font-size: 11px;
   font-weight: 620;

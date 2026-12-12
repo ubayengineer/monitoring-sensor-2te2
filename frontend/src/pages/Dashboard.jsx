@@ -19,7 +19,7 @@ const STATUS = {
   danger: { label: 'Bahaya', color: '#c64f47', priority: 2 },
   neutral: { label: 'Data tidak lengkap', color: '#89958d', priority: -1 }
 };
-const CHART_COLORS = ['#237b54', '#547db5', '#c1842b', '#a25b9a', '#3195a0', '#ce6455'];
+const CHART_COLORS = ['#155eef', '#547db5', '#c1842b', '#a25b9a', '#3195a0', '#ce6455'];
 const PAGE_SIZE = 25;
 
 function formatValue(value, digits = 1) {
