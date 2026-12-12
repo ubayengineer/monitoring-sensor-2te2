@@ -194,9 +194,8 @@ app.get('/dashboard', requireAuthentication, (req, res) => {
 // ===== Khusus owner: pengaturan akun & lokasi alat =====
 const USERNAME_PATTERN = /^[A-Za-z0-9_.-]{3,30}$/;
 
-// Buat tabel lokasi alat bila belum ada
-db.query(
-  `CREATE TABLE IF NOT EXISTS lokasi_alat (
+// Buat tabel lokasi alat bila belum ada (dipanggil saat start dan otomatis lagi bila tabel hilang)
+const CREATE_LOKASI_SQL = `CREATE TABLE IF NOT EXISTS lokasi_perangkat (
     wilayah VARCHAR(50) NOT NULL PRIMARY KEY,
     nama_lokasi VARCHAR(120) NULL,
     alamat VARCHAR(255) NULL,
@@ -204,11 +203,15 @@ db.query(
     longitude DECIMAL(9,6) NULL,
     diubah_oleh VARCHAR(100) NULL,
     diubah_pada TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-  ) DEFAULT CHARSET = utf8mb4`,
-  (error) => {
-    if (error) console.error('Gagal menyiapkan tabel lokasi_alat:', error.message);
-  }
-);
+  ) DEFAULT CHARSET = utf8mb4`;
+
+function ensureLokasiTable(callback) {
+  db.query(CREATE_LOKASI_SQL, (error) => {
+    if (error) console.error('Gagal menyiapkan tabel lokasi_perangkat:', error.code, error.message);
+    if (callback) callback(error);
+  });
+}
+ensureLokasiTable();
 
 // Role dicek ulang ke database agar owner yang sudah diturunkan/dinonaktifkan langsung kehilangan akses
 function requireOwner(req, res, next) {
@@ -347,7 +350,7 @@ app.delete('/api/akun', requireAuthentication, requireOwner, (req, res) => {
 
 app.get('/api/lokasi', requireAuthentication, (req, res) => {
   db.query(
-    'SELECT wilayah, nama_lokasi, alamat, latitude, longitude, diubah_oleh, diubah_pada FROM lokasi_alat',
+    'SELECT wilayah, nama_lokasi, alamat, latitude, longitude, diubah_oleh, diubah_pada FROM lokasi_perangkat',
     (error, rows) => {
       if (error) return reportDatabaseError(res, 'Lokasi alat belum dapat dimuat.', error);
       return res.json(rows.map((row) => ({
@@ -366,7 +369,7 @@ const ACTIVE_WINDOW_SECONDS = 60;
 app.get('/api/lokasi-publik', (req, res) => {
   db.query(
     `SELECT wilayah, nama_lokasi, alamat, latitude, longitude
-     FROM lokasi_alat
+     FROM lokasi_perangkat
      WHERE latitude IS NOT NULL AND longitude IS NOT NULL
      ORDER BY wilayah ASC`,
     (error, locationRows) => {
@@ -439,21 +442,33 @@ app.put('/api/lokasi/:wilayah', requireAuthentication, requireOwner, (req, res) 
     return res.status(400).json({ error: 'Latitude dan longitude harus diisi bersamaan.' });
   }
 
-  db.query(
-    `INSERT INTO lokasi_alat (wilayah, nama_lokasi, alamat, latitude, longitude, diubah_oleh)
+  const saveSql = `INSERT INTO lokasi_perangkat (wilayah, nama_lokasi, alamat, latitude, longitude, diubah_oleh)
      VALUES (?, ?, ?, ?, ?, ?)
      ON DUPLICATE KEY UPDATE
        nama_lokasi = VALUES(nama_lokasi),
        alamat = VALUES(alamat),
        latitude = VALUES(latitude),
        longitude = VALUES(longitude),
-       diubah_oleh = VALUES(diubah_oleh)`,
-    [wilayah, namaLokasi, alamat, latitude, longitude, req.authenticatedUser],
-    (error) => {
-      if (error) return reportDatabaseError(res, 'Lokasi alat belum dapat disimpan.', error);
-      return res.json({ ok: true, wilayah, nama_lokasi: namaLokasi, alamat, latitude, longitude });
-    }
-  );
+       diubah_oleh = VALUES(diubah_oleh)`;
+  const saveParams = [wilayah, namaLokasi, alamat, latitude, longitude, req.authenticatedUser];
+
+  const fail = (error) => {
+    // Endpoint ini khusus owner, jadi kode error MySQL ikut ditampilkan untuk memudahkan pelacakan
+    const code = error && (error.code || error.errno) ? ` (${error.code || error.errno})` : '';
+    return reportDatabaseError(res, `Lokasi alat belum dapat disimpan${code}.`, error);
+  };
+  const done = () => res.json({ ok: true, wilayah, nama_lokasi: namaLokasi, alamat, latitude, longitude });
+
+  db.query(saveSql, saveParams, (error) => {
+    if (!error) return done();
+    if (error.code !== 'ER_NO_SUCH_TABLE') return fail(error);
+
+    // Tabel belum ada (pembuatan saat start gagal): buat sekarang lalu coba simpan sekali lagi
+    return ensureLokasiTable((createError) => {
+      if (createError) return fail(createError);
+      return db.query(saveSql, saveParams, (retryError) => (retryError ? fail(retryError) : done()));
+    });
+  });
 });
 
 app.get('/api/sensor', requireAuthentication, (req, res) => {
