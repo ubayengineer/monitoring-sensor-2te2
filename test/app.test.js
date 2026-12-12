@@ -81,17 +81,17 @@ async function testTurnstileProtection(db) {
     });
 
     const missingToken = await request(server, 'POST', '/api/login', {
-      body: { nama: 'admin', password: 'AdminSensorly!23' }
+      body: { nama: 'admin', password: 'AdminSensorTE2!23' }
     });
     assert.strictEqual(missingToken.status, 400);
 
     const invalidToken = await request(server, 'POST', '/api/login', {
-      body: { nama: 'admin', password: 'AdminSensorly!23', turnstileToken: 'invalid-token' }
+      body: { nama: 'admin', password: 'AdminSensorTE2!23', turnstileToken: 'invalid-token' }
     });
     assert.strictEqual(invalidToken.status, 403);
 
     const validToken = await request(server, 'POST', '/api/login', {
-      body: { nama: 'admin', password: 'AdminSensorly!23', turnstileToken: 'valid-token' }
+      body: { nama: 'admin', password: 'AdminSensorTE2!23', turnstileToken: 'valid-token' }
     });
     assert.strictEqual(validToken.status, 200);
   } finally {
@@ -100,7 +100,7 @@ async function testTurnstileProtection(db) {
 }
 
 async function runTests() {
-  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sensorly-test-'));
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sensorte2-test-'));
   const tempDbPath = path.join(tempDir, 'test_db.json');
   const db = new LocalJsonStore(tempDbPath);
   await db.init();
@@ -180,13 +180,13 @@ async function runTests() {
 
     // Even correct password is blocked while account is locked
     const blockedValidRes = await request(server, 'POST', '/api/login', {
-      body: { nama: 'user', password: 'UserSensorly!23' }
+      body: { nama: 'user', password: 'UserSensorTE2!23' }
     });
     assert.strictEqual(blockedValidRes.status, 429);
 
     // 4. Login as Admin -> wide access, unlock user, review accounts, security logs, export CSV
     const adminLogin = await request(server, 'POST', '/api/login', {
-      body: { nama: 'admin', password: 'AdminSensorly!23' }
+      body: { nama: 'admin', password: 'AdminSensorTE2!23' }
     });
     assert.strictEqual(adminLogin.status, 200);
     assert.strictEqual(adminLogin.json.role, 'admin');
@@ -227,7 +227,7 @@ async function runTests() {
 
     // 5. Login as User -> restricted dashboard & forbidden from admin APIs
     const userLogin = await request(server, 'POST', '/api/login', {
-      body: { nama: 'user', password: 'UserSensorly!23' }
+      body: { nama: 'user', password: 'UserSensorTE2!23' }
     });
     assert.strictEqual(userLogin.status, 200);
     assert.strictEqual(userLogin.json.role, 'user');

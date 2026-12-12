@@ -9,7 +9,7 @@ function formatSeconds(totalSeconds) {
 }
 
 export default function Login() {
-  usePageStyle(['/css/login.css'], 'Masuk — Sensorly');
+  usePageStyle(['/css/login.css'], 'Masuk — SensorTE2');
   const [searchParams] = useSearchParams();
   const widgetRef = useRef(null);
   const widgetIdRef = useRef(null);
@@ -139,7 +139,7 @@ export default function Login() {
   return (
     <div className="login-layout">
       <section className="login-intro">
-        <Link className="brand" to="/"><BrandMark />Sensorly</Link>
+        <Link className="brand" to="/"><BrandMark />SensorTE2</Link>
         <div className="intro-copy">
           <p className="eyebrow">Pemantauan Lingkungan</p>
           <h1>Data sensor dalam satu ruang kendali.</h1>
@@ -183,7 +183,7 @@ export default function Login() {
               : 'Akses dashboard diberikan sesuai peran akun yang telah disetujui.'}
           </p>
         </div>
-        <p className="copyright">Sensorly · Sistem Monitoring Sensor Kelas</p>
+        <p className="copyright">SensorTE2 · Monitoring Sensor Kota Balikpapan</p>
       </section>
     </div>
   );

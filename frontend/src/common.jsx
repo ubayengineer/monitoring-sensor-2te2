@@ -67,8 +67,8 @@ export function PublicLayout({ children, page }) {
         inert={desktopSidebarCollapsed}
       >
         <div className="sidebar-header">
-          <Link className="brand" to="/" aria-label="Sensorly, beranda" onClick={() => setMenuOpen(false)}>
-            <BrandMark />Sensorly
+          <Link className="brand" to="/" aria-label="SensorTE2, beranda" onClick={() => setMenuOpen(false)}>
+            <BrandMark />SensorTE2
           </Link>
           <button
             className="sidebar-close"
@@ -150,7 +150,7 @@ export function PublicLayout({ children, page }) {
               >
                 <span aria-hidden="true">☰</span>Menu
               </button>
-              <Link className="brand mobile-brand" to="/"><BrandMark />Sensorly</Link>
+              <Link className="brand mobile-brand" to="/"><BrandMark />SensorTE2</Link>
               <span className="home-label">{page === 'home' ? 'Beranda' : 'Portofolio Sistem'}</span>
             </div>
             <div className="header-actions">
@@ -159,7 +159,7 @@ export function PublicLayout({ children, page }) {
           </header>
           <main>{children}</main>
           <footer>
-            <span>Sensorly · Sistem Monitoring Sensor Kelas</span>
+            <span>SensorTE2 · Monitoring Sensor Kota Balikpapan</span>
             <span>6 Kecamatan Kota Balikpapan</span>
           </footer>
         </div>

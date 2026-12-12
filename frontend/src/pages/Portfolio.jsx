@@ -30,14 +30,14 @@ const descriptions = [
 ];
 
 export default function Portfolio() {
-  usePageStyle(['/css/styles.css'], 'Portofolio — Sensorly');
+  usePageStyle(['/css/styles.css'], 'Portofolio — SensorTE2');
 
   return (
     <PublicLayout page="portfolio">
       <section className="portfolio-hero" aria-labelledby="portfolio-title">
         <div className="eyebrow"><span className="eyebrow-line" />Portofolio Proyek 2TE2</div>
-        <h1 id="portfolio-title">Arsitektur &amp; cakupan jaringan sensor Sensorly.</h1>
-        <p>Dirancang untuk mengumpulkan telemetri suhu, asap, dan kualitas udara secara terdistribusi di enam kecamatan Kota Balikpapan dengan sistem autentikasi aman dan pemisahan peran User &amp; Admin.</p>
+        <h1 id="portfolio-title">Arsitektur &amp; cakupan jaringan sensor SensorTE2.</h1>
+        <p>Titik pemantauan direncanakan di enam kecamatan Kota Balikpapan, termasuk rumah masing-masing kelompok proyek. Sensor mengirimkan data suhu, asap, dan kualitas udara ke satu sistem dengan autentikasi aman serta pemisahan peran User &amp; Admin.</p>
       </section>
 
       <section className="portfolio-section" aria-labelledby="arch-title">

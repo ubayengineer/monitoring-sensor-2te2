@@ -11,7 +11,7 @@ const regionDescriptions = [
 ];
 
 export default function Home() {
-  usePageStyle(['/css/styles.css'], 'Sensorly — Pemantauan Sensor Kelas');
+  usePageStyle(['/css/styles.css'], 'SensorTE2 — Pemantauan Sensor Balikpapan');
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const requestedRegion = searchParams.get('wilayah');
@@ -22,33 +22,33 @@ export default function Home() {
     <PublicLayout page="home">
       <section className="hero" id="beranda" aria-labelledby="hero-title">
         <div className="hero-content">
-          <div className="eyebrow"><span className="eyebrow-line" />Kenali Sensorly</div>
-          <h1 id="hero-title">Lingkungan kelas yang lebih terpantau.</h1>
-          <p>Sensorly membantu memantau suhu, asap, dan kondisi udara di lingkungan kelas. Semua informasi sensor dirancang agar mudah dipahami dan dapat diakses dalam satu tempat.</p>
+          <div className="eyebrow"><span className="eyebrow-line" />Kenali SensorTE2</div>
+          <h1 id="hero-title">Pantau lingkungan Kota Balikpapan.</h1>
+          <p>SensorTE2 mengumpulkan data suhu, asap, dan kualitas udara dari titik-titik pemantauan yang direncanakan di enam kecamatan Balikpapan, termasuk lokasi rumah kelompok proyek.</p>
           <Link className="topbar-login" to="/login">Buka Dashboard &rarr;</Link>
         </div>
       </section>
 
       <section className="intro-section" id="tentang" aria-labelledby="about-title">
         <div>
-          <p className="section-kicker">Tentang Sensorly</p>
-          <h2 id="about-title">Mengenal kondisi ruang belajar, lebih mudah.</h2>
+          <p className="section-kicker">Tentang SensorTE2</p>
+          <h2 id="about-title">Pemantauan lingkungan kota dalam satu sistem.</h2>
         </div>
-        <p className="intro-copy">Sensorly adalah sistem pemantauan sensor kelas. Sensor yang ditempatkan di area pemantauan mengirimkan pembacaan untuk membantu mengenali kondisi lingkungan. Beranda ini menjadi titik awal untuk mengenal sistem dan lokasi penempatan sensor.</p>
+        <p className="intro-copy">SensorTE2 memantau kondisi lingkungan di Kota Balikpapan melalui sensor yang ditempatkan pada titik-titik yang telah direncanakan, termasuk rumah masing-masing kelompok proyek. Data dari berbagai lokasi dirangkum agar kondisi enam kecamatan dapat dipantau melalui satu dashboard.</p>
       </section>
 
       <section className="feature-grid" aria-label="Informasi yang dipantau">
         <article className="feature-card">
           <span className="feature-icon" aria-hidden="true">℃</span>
-          <h3>Suhu</h3><p>Pembacaan suhu dari sensor di area kelas.</p>
+          <h3>Suhu</h3><p>Pembacaan suhu dari sensor di titik pemantauan Balikpapan.</p>
         </article>
         <article className="feature-card">
           <span className="feature-icon amber" aria-hidden="true">♨</span>
-          <h3>Asap</h3><p>Pemantauan pembacaan sensor asap di ruang kelas.</p>
+          <h3>Asap</h3><p>Pemantauan pembacaan sensor asap di lokasi yang direncanakan.</p>
         </article>
         <article className="feature-card">
           <span className="feature-icon blue" aria-hidden="true">≋</span>
-          <h3>Udara</h3><p>Data sensor udara ditampilkan sebagai informasi pemantauan.</p>
+          <h3>Kualitas Udara</h3><p>Data kualitas udara dari titik-titik sensor di berbagai wilayah.</p>
         </article>
       </section>
 

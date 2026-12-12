@@ -15,7 +15,7 @@ import Portfolio from './pages/Portfolio';
 import Dashboard from './pages/Dashboard';
 
 function DashboardRedirect() {
-  usePageStyle(['/css/dashboard.css'], 'Dashboard — Sensorly');
+  usePageStyle(['/css/dashboard.css'], 'Dashboard — SensorTE2');
   const navigate = useNavigate();
   const location = useLocation();
   const [error, setError] = useState('');
@@ -42,7 +42,7 @@ function DashboardRedirect() {
 }
 
 function NotFound() {
-  usePageStyle(['/css/styles.css'], 'Halaman tidak ditemukan — Sensorly');
+  usePageStyle(['/css/styles.css'], 'Halaman tidak ditemukan — SensorTE2');
   return (
     <main className="page-shell">
       <section className="portfolio-hero">

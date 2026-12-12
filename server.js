@@ -34,7 +34,7 @@ function loadEnvFile(envPath = path.join(__dirname, '.env')) {
 
 loadEnvFile();
 
-const SESSION_COOKIE = 'sensorly_session';
+const SESSION_COOKIE = 'sensorte2_session';
 const SESSION_TTL_SECONDS = 8 * 60 * 60;
 const VALID_ROLES = new Set(['user', 'admin']);
 const VALID_STATUSES = new Set(['active', 'pending', 'suspended']);
@@ -748,7 +748,7 @@ async function startServer() {
   startMqttWorker(db);
 
   return app.listen(PORT, () => {
-    console.log(`Server Sensorly berjalan di http://localhost:${PORT} (mode penyimpanan: ${db.mode})`);
+    console.log(`Server SensorTE2 berjalan di http://localhost:${PORT} (mode penyimpanan: ${db.mode})`);
   });
 }
 

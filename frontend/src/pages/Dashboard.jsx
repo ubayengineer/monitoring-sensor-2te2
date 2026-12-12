@@ -226,7 +226,7 @@ function HistoryChart({ records, metric }) {
 }
 
 function Dashboard({ adminOnly = false }) {
-  usePageStyle(['/css/dashboard.css'], adminOnly ? 'Dashboard Admin — Sensorly' : 'Dashboard User — Sensorly');
+  usePageStyle(['/css/dashboard.css'], adminOnly ? 'Dashboard Admin — SensorTE2' : 'Dashboard User — SensorTE2');
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialRegion = searchParams.get('wilayah');
@@ -498,7 +498,7 @@ function Dashboard({ adminOnly = false }) {
   return (
     <div className="dashboard-shell">
       <header className="dashboard-header">
-        <Link className="brand" to="/"><BrandMark />Sensorly</Link>
+        <Link className="brand" to="/"><BrandMark />SensorTE2</Link>
         <div className="header-right">
           <span className="user-chip">
             <span>{user?.nama || user?.username || 'Pengguna'}</span>
@@ -720,7 +720,7 @@ function Dashboard({ adminOnly = false }) {
         )}
       </main>
 
-      <footer><span>Sensorly · Dashboard {adminOnly ? 'Admin (Akses Luas)' : 'User (Akses Terbatas)'}</span><span>6 Kecamatan Balikpapan · {adminOnly ? 'Pengelolaan' : 'Baca-saja'}</span></footer>
+      <footer><span>SensorTE2 · Dashboard {adminOnly ? 'Admin (Akses Luas)' : 'User (Akses Terbatas)'}</span><span>6 Kecamatan Balikpapan · {adminOnly ? 'Pengelolaan' : 'Baca-saja'}</span></footer>
     </div>
   );
 }

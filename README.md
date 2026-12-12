@@ -1,6 +1,6 @@
-# Sensorly — Monitoring Sensor 6 Kecamatan Balikpapan
+# SensorTE2 — Monitoring Sensor Kota Balikpapan
 
-Sensorly adalah platform pemantauan data sensor lingkungan (suhu, asap, dan kualitas udara) yang tersebar di enam kecamatan Kota Balikpapan:
+SensorTE2 adalah platform pemantauan suhu, asap, dan kualitas udara dari titik-titik sensor yang direncanakan di enam kecamatan Kota Balikpapan, termasuk rumah masing-masing kelompok proyek:
 
 - **Balikpapan Utara**
 - **Balikpapan Selatan**
@@ -32,8 +32,8 @@ Sensorly adalah platform pemantauan data sensor lingkungan (suhu, asap, dan kual
 
 Jika variabel `DB_HOST` dan `DB_NAME` belum diatur, server otomatis berjalan dalam mode penyimpanan lokal (`data/local_db.json`) dengan data awal sensor untuk 6 kecamatan Balikpapan serta akun demo bawaan:
 
-- **Admin**: `admin` / `AdminSensorly!23`
-- **User**: `user` / `UserSensorly!23`
+- **Admin**: `admin` / `AdminSensorTE2!23`
+- **User**: `user` / `UserSensorTE2!23`
 
 Build lalu jalankan:
 
