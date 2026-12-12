@@ -118,6 +118,14 @@ async function runTests() {
     udara: 72
   });
   assert.throws(() => parseSensorMessage(JSON.stringify({
+    sensor_id: 'TIMUR-01',
+    wilayah: 'Balikpapan Timur',
+    suhu: 29,
+    kelembapan: 65,
+    asap: 85,
+    udara: 72
+  })), /wilayah Balikpapan yang valid/);
+  assert.throws(() => parseSensorMessage(JSON.stringify({
     sensor_id: 'UTARA-02',
     wilayah: 'Balikpapan Utara 2',
     suhu: 29.4,
@@ -130,6 +138,12 @@ async function runTests() {
   const db = new LocalJsonStore(tempDbPath);
   await db.init();
   await db.insertSensorReading(firmwareReading);
+  assert.strictEqual(REGIONS.length, 5);
+  assert(!REGIONS.includes('Balikpapan Timur'));
+  for (const region of ['Balikpapan Utara', 'Balikpapan Kota']) {
+    const sensors = await db.getLatestSensorsByRegion(region);
+    assert.strictEqual(sensors.length, 2, `${region} harus memiliki dua titik sensor`);
+  }
 
   const { app } = createApp({
     db,
@@ -166,7 +180,8 @@ async function runTests() {
     for (const region of REGIONS) {
       assert(frontendBundle.text.includes(region), `React app missing region ${region}`);
     }
-    assert.strictEqual(REGIONS.length, 6);
+    assert.strictEqual(REGIONS.length, 5);
+    assert(!frontendBundle.text.includes('Balikpapan Timur'));
 
     const portfolio = await request(server, 'GET', '/portofolio');
     assert.strictEqual(portfolio.status, 200);
@@ -245,13 +260,11 @@ async function runTests() {
     assert.strictEqual(createUserRes.status, 201);
     assert.strictEqual(createUserRes.json.user.role, 'user');
 
-    // Admin exports CSV for Balikpapan Timur
+    // Balikpapan Timur is no longer an available monitoring region
     const csvRes = await request(server, 'GET', '/api/download?wilayah=Balikpapan%20Timur', {
       headers: { Cookie: adminCookie }
     });
-    assert.strictEqual(csvRes.status, 200);
-    assert(csvRes.text.includes('Balikpapan Timur'));
-    assert(csvRes.text.includes('Kelembapan (%)'));
+    assert.strictEqual(csvRes.status, 400);
 
     // 5. Login as User -> restricted dashboard & forbidden from admin APIs
     const userLogin = await request(server, 'POST', '/api/login', {
@@ -266,7 +279,7 @@ async function runTests() {
       headers: { Cookie: userCookie }
     });
     assert.strictEqual(regionDashboard.status, 302);
-    assert.strictEqual(regionDashboard.headers.location, '/dashboard/user?wilayah=Balikpapan%20Timur');
+    assert.strictEqual(regionDashboard.headers.location, '/dashboard/user');
 
     const userDash = await request(server, 'GET', '/dashboard/user', {
       headers: { Cookie: userCookie }
@@ -276,9 +289,7 @@ async function runTests() {
     const userReadingTimur = await request(server, 'GET', '/api/sensor?wilayah=Balikpapan%20Timur', {
       headers: { Cookie: userCookie }
     });
-    assert.strictEqual(userReadingTimur.status, 200);
-    assert(Array.isArray(userReadingTimur.json) && userReadingTimur.json.length > 0);
-    assert(userReadingTimur.json.every((reading) => Number.isFinite(Number(reading.kelembapan))));
+    assert.strictEqual(userReadingTimur.status, 400);
 
     const userReadingUtara = await request(server, 'GET', '/api/sensor?wilayah=Balikpapan%20Utara', {
       headers: { Cookie: userCookie }
@@ -289,14 +300,6 @@ async function runTests() {
       reading.wilayah === 'Balikpapan Utara 2' &&
       Number(reading.kelembapan) === 65.2
     ));
-
-    const userHistoryTimur = await request(server, 'GET', '/api/history?wilayah=Balikpapan%20Timur', {
-      headers: { Cookie: userCookie }
-    });
-    assert.strictEqual(userHistoryTimur.status, 200);
-    assert(Array.isArray(userHistoryTimur.json) && userHistoryTimur.json.length > 0);
-    assert(userHistoryTimur.json.every((record) => record.wilayah === 'Balikpapan Timur' || record.wilayah.startsWith('Balikpapan Timur ')));
-    assert(userHistoryTimur.json.every((record) => Number.isFinite(Number(record.kelembapan))));
 
     const userAdminPage = await request(server, 'GET', '/dashboard/admin', {
       headers: { Cookie: userCookie }

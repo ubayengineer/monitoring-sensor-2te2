@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom';
 export const REGIONS = [
   'Balikpapan Utara',
   'Balikpapan Selatan',
-  'Balikpapan Timur',
   'Balikpapan Barat',
   'Balikpapan Tengah',
   'Balikpapan Kota'
@@ -40,9 +39,35 @@ export function BrandMark() {
   );
 }
 
+export function MenuIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+      <path d="M4 7h16M4 12h16M4 17h16" />
+    </svg>
+  );
+}
+
+export function CloseIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+      <path d="m6 6 12 12M18 6 6 18" />
+    </svg>
+  );
+}
+
+export function NavigationIcon({ name }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {name === 'home' && <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1Z" />}
+      {name === 'dashboard' && <><rect x="3" y="3" width="8" height="8" rx="1.5" /><rect x="13" y="3" width="8" height="5" rx="1.5" /><rect x="13" y="10" width="8" height="11" rx="1.5" /><rect x="3" y="13" width="8" height="8" rx="1.5" /></>}
+      {name === 'portfolio' && <><path d="M4 19.5V4.5" /><path d="M4 19.5h16" /><path d="m7 15 4-4 3 2 5-6" /><path d="M15.5 7H19v3.5" /></>}
+      {name === 'location' && <><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></>}
+    </svg>
+  );
+}
+
 export function PublicLayout({ children, page }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState(false);
   const [locationsOpen, setLocationsOpen] = useState(false);
 
   useEffect(() => {
@@ -51,47 +76,66 @@ export function PublicLayout({ children, page }) {
   }, [menuOpen]);
 
   return (
-    <div className={`app-layout ${desktopSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+    <>
+      <div className="page-shell">
+        <header className="topbar">
+          <Link className="brand" to="/" aria-label="SensorTE2, beranda">
+            <BrandMark />SensorTE2
+          </Link>
+          <button
+            className="menu-toggle"
+            type="button"
+            aria-label="Buka menu"
+            aria-controls="primary-sidebar"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen(true)}
+          >
+            <MenuIcon />
+          </button>
+        </header>
+        <main>{children}</main>
+        <footer className="site-footer">
+          <span>SensorTE2</span>
+          <span>Suhu · Kelembapan · Gas/Asap · Debu PM2.5</span>
+        </footer>
+      </div>
+
       <button
         className="sidebar-backdrop"
         type="button"
-        style={{ border: 0, padding: 0 }}
         aria-label="Tutup menu"
+        aria-hidden={!menuOpen}
+        tabIndex={menuOpen ? 0 : -1}
         onClick={() => setMenuOpen(false)}
       />
       <aside
         id="primary-sidebar"
         className="sidebar"
-        aria-label="Menu utama"
-        aria-hidden={desktopSidebarCollapsed}
-        inert={desktopSidebarCollapsed}
+        aria-label="Menu navigasi"
+        aria-hidden={!menuOpen}
+        inert={!menuOpen}
       >
         <div className="sidebar-header">
-          <Link className="brand" to="/" aria-label="SensorTE2, beranda" onClick={() => setMenuOpen(false)}>
-            <BrandMark />SensorTE2
-          </Link>
+          <span className="sidebar-title">Menu navigasi</span>
           <button
             className="sidebar-close"
             type="button"
             aria-label="Tutup menu"
-            onClick={() => {
-              setDesktopSidebarCollapsed(true);
-              setMenuOpen(false);
-            }}
+            onClick={() => setMenuOpen(false)}
           >
-            <span aria-hidden="true">&times;</span>
+            <CloseIcon />
           </button>
         </div>
-        <p className="nav-label">Menu Utama</p>
+        <p className="nav-label">Halaman</p>
         <nav className="sidebar-nav">
           <Link className={`nav-link ${page === 'home' ? 'active' : ''}`} to="/" onClick={() => setMenuOpen(false)}>
-            <span aria-hidden="true">⌂</span>Beranda
+            <NavigationIcon name="home" />Beranda
           </Link>
           <Link className={`nav-link ${page === 'portfolio' ? 'active' : ''}`} to="/portofolio" onClick={() => setMenuOpen(false)}>
-            <span aria-hidden="true">↗</span>Portofolio
+            <NavigationIcon name="portfolio" />Portofolio
           </Link>
           <Link className="nav-link" to="/dashboard" onClick={() => setMenuOpen(false)}>
-            <span aria-hidden="true">▦</span>Dashboard
+            <NavigationIcon name="dashboard" />Dashboard
           </Link>
           <button
             className="nav-accordion-trigger"
@@ -99,7 +143,7 @@ export function PublicLayout({ children, page }) {
             aria-expanded={locationsOpen}
             onClick={() => setLocationsOpen((open) => !open)}
           >
-            <span aria-hidden="true">⌖</span><span>Lokasi</span><span className="nav-chevron" aria-hidden="true">⌄</span>
+            <NavigationIcon name="location" /><span>Lokasi</span><span className="nav-chevron" aria-hidden="true">⌄</span>
           </button>
           {locationsOpen && (
             <div className="nav-submenu">
@@ -123,48 +167,7 @@ export function PublicLayout({ children, page }) {
           <Link className="sidebar-note-cta" to="/login" onClick={() => setMenuOpen(false)}>Masuk sekarang &rarr;</Link>
         </div>
       </aside>
-
-      <div className="main-area">
-        <div className="page-shell">
-          <header className="topbar">
-            <div className="topbar-left">
-              <button
-                className="menu-toggle desktop-sidebar-toggle"
-                type="button"
-                aria-controls="primary-sidebar"
-                aria-expanded={!desktopSidebarCollapsed}
-                onClick={() => setDesktopSidebarCollapsed((collapsed) => !collapsed)}
-              >
-                <span aria-hidden="true">{desktopSidebarCollapsed ? '☰' : '×'}</span>
-                Menu
-              </button>
-              <button
-                className="menu-toggle"
-                type="button"
-                aria-label="Buka menu"
-                aria-expanded={menuOpen}
-                onClick={() => {
-                  setDesktopSidebarCollapsed(false);
-                  setMenuOpen(true);
-                }}
-              >
-                <span aria-hidden="true">☰</span>Menu
-              </button>
-              <Link className="brand mobile-brand" to="/"><BrandMark />SensorTE2</Link>
-              <span className="home-label">{page === 'home' ? 'Beranda' : 'Portofolio Sistem'}</span>
-            </div>
-            <div className="header-actions">
-              <Link className="topbar-login" to="/dashboard">Masuk ke Dashboard</Link>
-            </div>
-          </header>
-          <main>{children}</main>
-          <footer>
-            <span>SensorTE2 · Monitoring Sensor Kota Balikpapan</span>
-            <span>6 Kecamatan Kota Balikpapan</span>
-          </footer>
-        </div>
-      </div>
-    </div>
+    </>
   );
 }
 

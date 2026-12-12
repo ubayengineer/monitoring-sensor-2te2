@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   BrandMark,
+  CloseIcon,
+  MenuIcon,
+  NavigationIcon,
   REGIONS,
   formatDate,
   requestJson,
@@ -236,6 +239,7 @@ function Dashboard({ adminOnly = false }) {
   const region = REGIONS.includes(initialRegion) ? initialRegion : REGIONS[0];
   usePageStyle(['/css/dashboard.css'], `${region} — Dashboard ${adminOnly ? 'Admin' : 'User'} · SensorTE2`);
   const [user, setUser] = useState(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
   const [sensors, setSensors] = useState([]);
   const [records, setRecords] = useState([]);
@@ -255,6 +259,11 @@ function Dashboard({ adminOnly = false }) {
   const [securityFeedback, setSecurityFeedback] = useState(null);
   const [adminBusy, setAdminBusy] = useState(false);
   const lastHistoryReload = useRef(0);
+
+  useEffect(() => {
+    document.body.classList.toggle('menu-open', menuOpen);
+    return () => document.body.classList.remove('menu-open');
+  }, [menuOpen]);
 
   useEffect(() => {
     let active = true;
@@ -361,6 +370,13 @@ function Dashboard({ adminOnly = false }) {
     sensors.forEach((sensor) => { counts[overallStatus(sensor)] += 1; });
     return counts;
   }, [sensors]);
+  const activeSensorCount = useMemo(() => {
+    const now = Date.now();
+    return sensors.filter((sensor) => {
+      const observedAt = new Date(sensor.waktu).getTime();
+      return Number.isFinite(observedAt) && observedAt <= now && now - observedAt <= 60000;
+    }).length;
+  }, [sensors]);
   const totalPages = Math.max(1, Math.ceil(records.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages - 1);
   const visibleRecords = records.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
@@ -375,6 +391,7 @@ function Dashboard({ adminOnly = false }) {
   }
 
   async function logout() {
+    setMenuOpen(false);
     try {
       await requestJson('/api/logout', { method: 'POST' });
       navigate('/login', { replace: true });
@@ -499,36 +516,62 @@ function Dashboard({ adminOnly = false }) {
   }
 
   const admin = user?.role === 'admin';
+  const regionSensorCount = Math.max(sensors.length, Number(selectedSummary?.sensorCount) || 0);
+  const activePercentage = regionSensorCount ? (activeSensorCount / regionSensorCount) * 100 : 0;
+  const dashboardPath = `/dashboard/${adminOnly ? 'admin' : 'user'}?wilayah=${encodeURIComponent(region)}`;
   return (
+    <>
     <div className="dashboard-shell">
       <header className="dashboard-header">
-        <Link className="brand" to="/"><BrandMark />SensorTE2</Link>
-        <div className="header-right">
-          <span className="user-chip">
-            <span>{user?.nama || user?.username || 'Pengguna'}</span>
-            <span className={`role-badge ${admin ? 'admin' : 'user'}`}>{admin ? 'Admin · Akses Luas' : 'User'}</span>
-          </span>
-          {admin && !adminOnly && <Link className="home-link" to="/dashboard/admin">Panel Admin</Link>}
-          {adminOnly && <Link className="home-link" to="/dashboard/user">Tampilan User</Link>}
-          <Link className="home-link" to="/">Beranda</Link>
-          <button className="logout-button" type="button" onClick={logout}>Keluar</button>
-        </div>
+        <Link className="brand" to="/"><BrandMark /><span>SensorTE2</span></Link>
+        <button
+          className="menu-toggle"
+          type="button"
+          aria-label="Buka menu"
+          aria-controls="dashboard-sidebar"
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen(true)}
+        >
+          <MenuIcon />
+        </button>
       </header>
 
       <main>
-        <section className="dashboard-intro">
-          <div>
+        <section className="hero" aria-labelledby="dashboard-title">
+          <div className="hero-copy">
             <p className="eyebrow">{adminOnly ? 'Dashboard Administrator · Akses Luas' : 'Dashboard User · Akses Terbatas'}</p>
-            <h1>{adminOnly ? 'Pusat Kendali & Monitoring' : 'Monitoring Sensor Balikpapan'}</h1>
-            <p className="intro-copy">{adminOnly
-              ? 'Kelola pemantauan sensor seluruh 6 kecamatan Balikpapan, ekspor data, tinjau akun pengguna, serta awasi proteksi anti brute force.'
-              : 'Pantau pembacaan terbaru, grafik perkembangan, dan riwayat sensor dari enam kecamatan Balikpapan secara baca-saja.'}</p>
+            <h1 id="dashboard-title">Monitoring Sensor <span>{region}</span></h1>
+            <p className="hero-sub">{adminOnly
+              ? 'Pantau kondisi sensor dan kelola sistem monitoring seluruh kecamatan Balikpapan.'
+              : 'Pantau pembacaan terbaru, grafik perkembangan, dan riwayat sensor di wilayah terpilih.'}</p>
+            <div className="live-chip">
+              <span className={`connection-dot ${connected ? 'is-online' : error ? 'is-error' : ''}`} />
+              <span>{connected ? 'Terhubung' : error ? 'Koneksi terputus' : 'Menghubungkan...'}</span>
+              <span className="meta-separator">·</span>
+              <span>Diperbarui {updatedAt || '—'}</span>
+            </div>
           </div>
-          <div className="intro-meta">
-            <span className={`connection-dot ${connected ? 'is-online' : error ? 'is-error' : ''}`} />
-            <span>{connected ? 'Terhubung' : error ? 'Koneksi terputus' : 'Menghubungkan...'}</span>
-            <span className="meta-separator">·</span><span>Diperbarui <time>{updatedAt || '—'}</time></span>
+          <div className="hero-stats">
+            <div className="hero-ring-wrap">
+              <div className="hero-ring" style={{ '--progress': `${activePercentage}%` }}>
+                <div className="hero-ring-inner">
+                  <strong>{activeSensorCount}</strong>
+                  <span>dari {regionSensorCount}</span>
+                </div>
+              </div>
+              <span className="hero-ring-label">Sensor aktif</span>
+            </div>
+            <div className="stat-grid" aria-label="Ringkasan status sensor">
+              <div className="stat-tile"><span>Sensor terdata</span><strong>{regionSensorCount}</strong></div>
+              <div className="stat-tile offline"><span>Tidak aktif</span><strong>{Math.max(0, regionSensorCount - activeSensorCount)}</strong></div>
+              <div className="stat-tile warning"><span>Waspada</span><strong>{statusCounts.warning}</strong></div>
+              <div className="stat-tile danger"><span>Bahaya</span><strong>{statusCounts.danger}</strong></div>
+            </div>
           </div>
+          <svg className="hero-wave" viewBox="0 0 1200 90" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 50 C220 10 390 20 590 48 S970 85 1200 34 V90 H0 Z" fill="rgba(226,238,243,.14)" />
+            <path d="M0 64 C200 26 430 35 640 60 S1010 94 1200 53 V90 H0 Z" fill="rgba(242,177,52,.1)" />
+          </svg>
         </section>
 
         <div className={`access-banner ${adminOnly ? 'admin' : 'user'}`} role="note">
@@ -562,25 +605,53 @@ function Dashboard({ adminOnly = false }) {
               <div className="section-heading">
                 <div><p className="section-kicker">{adminOnly ? 'Ringkasan 6 Kecamatan' : 'Pilih Kecamatan'}</p><h2 id="regions-title">Wilayah pemantauan</h2></div>
               </div>
-              <div className="overview-grid">
+              <p className="groups-hint">Pilih kartu wilayah untuk melihat pembacaan sensor dan grafik secara terperinci.</p>
+              <div className="group-grid">
                 {summaries.map((item) => {
                   const sensorStatuses = (item.sensors || []).map(overallStatus);
                   const worst = sensorStatuses.length
                     ? sensorStatuses.reduce((current, value) => STATUS[value].priority > STATUS[current].priority ? value : current, 'safe')
                     : 'neutral';
+                  const primarySensor = item.sensors?.[0];
+                  const regionIndex = REGIONS.indexOf(item.wilayah);
                   return (
-                    <button className={`overview-card ${region === item.wilayah ? 'active' : ''}`} key={item.wilayah} type="button" onClick={() => chooseRegion(item.wilayah)}>
-                      <div className="overview-card-title">{item.wilayah}</div>
-                      <div className="overview-card-meta">{item.sensorCount} sensor aktif · {item.totalRecords} rekaman</div>
-                      <span className={`overview-card-status ${worst}`}>{item.sensors?.length ? STATUS[worst].label : 'Belum ada data'}</span>
+                    <button
+                      className={`group-card ${region === item.wilayah ? 'is-selected' : ''}`}
+                      data-state={item.sensors?.length ? 'active' : 'empty'}
+                      data-status={worst}
+                      key={item.wilayah}
+                      type="button"
+                      onClick={() => chooseRegion(item.wilayah)}
+                    >
+                      <div className="group-head">
+                        <div>
+                          <span className="group-label">Wilayah {String(regionIndex + 1).padStart(2, '0')}</span>
+                          <h3>{item.wilayah}</h3>
+                        </div>
+                        <span className={`status-pill ${worst}`}>{item.sensors?.length ? STATUS[worst].label : 'Belum ada data'}</span>
+                      </div>
+                      <div className="metric-tiles">
+                        {Object.entries(METRICS).map(([key, details]) => {
+                          const rawValue = primarySensor?.[key];
+                          const status = classify(key, rawValue);
+                          const numericValue = Number(rawValue);
+                          const progress = Number.isFinite(numericValue) ? Math.max(0, Math.min(100, (numericValue / details.scale) * 100)) : 0;
+                          return (
+                            <div className="metric-tile" data-status={status} key={key}>
+                              <span>{details.label.replace(' (MQ-2)', '').replace('Debu ', '')}</span>
+                              <strong>{formatValue(rawValue, key === 'suhu' || key === 'kelembapan' ? 1 : 0)}</strong>
+                              <span className="metric-track"><span style={{ width: `${progress}%` }} /></span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <div className="group-meta">
+                        <span>{item.sensorCount || item.sensors?.length || 0} sensor</span>
+                        <span>{Number(item.totalRecords || 0).toLocaleString('id-ID')} rekaman</span>
+                      </div>
                     </button>
                   );
                 })}
-              </div>
-              <div className="region-tabs" role="tablist" aria-label="Pilih wilayah sensor">
-                {REGIONS.map((name) => (
-                  <button className="region-tab" type="button" role="tab" aria-selected={region === name} key={name} onClick={() => chooseRegion(name)}>{name}</button>
-                ))}
               </div>
             </section>
 
@@ -725,8 +796,68 @@ function Dashboard({ adminOnly = false }) {
         )}
       </main>
 
-      <footer><span>SensorTE2 · Dashboard {adminOnly ? 'Admin (Akses Luas)' : 'User (Akses Terbatas)'}</span><span>6 Kecamatan Balikpapan · {adminOnly ? 'Pengelolaan' : 'Baca-saja'}</span></footer>
+      <footer className="site-footer"><span>SensorTE2</span><span>Monitoring sensor Kota Balikpapan</span></footer>
     </div>
+    <button
+      className="sidebar-backdrop"
+      type="button"
+      aria-label="Tutup menu"
+      aria-hidden={!menuOpen}
+      tabIndex={menuOpen ? 0 : -1}
+      onClick={() => setMenuOpen(false)}
+    />
+    <aside
+      id="dashboard-sidebar"
+      className="sidebar"
+      aria-label="Menu dashboard"
+      aria-hidden={!menuOpen}
+      inert={!menuOpen}
+    >
+      <div className="sidebar-header">
+        <div className="sidebar-user">
+          <span className="sidebar-avatar">{(user?.nama || user?.username || 'P').slice(0, 1).toUpperCase()}</span>
+          <span className="sidebar-user-copy">
+            <strong>{user?.nama || user?.username || 'Pengguna'}</strong>
+            <span className={`role-badge ${admin ? 'admin' : 'user'}`}>{admin ? 'Administrator' : 'Pengguna'}</span>
+          </span>
+        </div>
+        <button className="sidebar-close" type="button" aria-label="Tutup menu" onClick={() => setMenuOpen(false)}>
+          <CloseIcon />
+        </button>
+      </div>
+      <p className="nav-label">Halaman</p>
+      <nav className="sidebar-nav">
+        <Link className="nav-link" to="/" onClick={() => setMenuOpen(false)}><NavigationIcon name="home" />Beranda</Link>
+        <Link className="nav-link active" to={dashboardPath} onClick={() => setMenuOpen(false)}><NavigationIcon name="dashboard" />Dashboard</Link>
+        <Link className="nav-link" to="/portofolio" onClick={() => setMenuOpen(false)}><NavigationIcon name="portfolio" />Portofolio</Link>
+        {admin && (
+          <Link
+            className="nav-link"
+            to={`/dashboard/${adminOnly ? 'user' : 'admin'}?wilayah=${encodeURIComponent(region)}`}
+            onClick={() => setMenuOpen(false)}
+          >
+            <NavigationIcon name="dashboard" />{adminOnly ? 'Tampilan User' : 'Panel Admin'}
+          </Link>
+        )}
+      </nav>
+      <p className="nav-label">Kecamatan</p>
+      <div className="dashboard-region-links">
+        {REGIONS.map((name) => (
+          <Link
+            className={`submenu-link ${region === name ? 'active' : ''}`}
+            to={`/dashboard/${adminOnly ? 'admin' : 'user'}?wilayah=${encodeURIComponent(name)}`}
+            key={name}
+            onClick={() => setMenuOpen(false)}
+          >
+            <span>{name}</span><span className="submenu-dot" aria-hidden="true" />
+          </Link>
+        ))}
+      </div>
+      <div className="sidebar-footer">
+        <button className="logout-button" type="button" onClick={logout}>Keluar dari akun <span aria-hidden="true">→</span></button>
+      </div>
+    </aside>
+    </>
   );
 }
 

@@ -23,7 +23,6 @@ const capabilities = [
 const descriptions = [
   'Karang Joang, Batu Ampar, Gunung Samarinda, dan Graha Indah.',
   'Sepinggan, Damai Bahagia, Sungai Nangka, dan Gunung Bahagia.',
-  'Manggar, Lamaru, Teritip, dan koridor pesisir timur Balikpapan.',
   'Baru Ilir, Baru Tengah, Kariangau, dan Margasari.',
   'Gunung Sari Ilir, Karang Jati, Karang Rejo, dan Mekar Sari.',
   'Klandasan Ilir, Klandasan Ulu, Prapatan, dan Telaga Sari.'
@@ -37,7 +36,7 @@ export default function Portfolio() {
       <section className="portfolio-hero" aria-labelledby="portfolio-title">
         <div className="eyebrow"><span className="eyebrow-line" />Portofolio Proyek 2TE2</div>
         <h1 id="portfolio-title">Arsitektur &amp; cakupan jaringan sensor SensorTE2.</h1>
-        <p>Titik pemantauan direncanakan di enam kecamatan Kota Balikpapan, termasuk rumah masing-masing kelompok proyek. Sensor mengirimkan data suhu, kelembapan, gas/asap berskala MQ-2, dan estimasi debu PM2.5 ke satu sistem dengan autentikasi aman serta pemisahan peran User &amp; Admin.</p>
+        <p>Titik pemantauan direncanakan di lima kecamatan Kota Balikpapan, termasuk rumah masing-masing kelompok proyek. Sensor mengirimkan data suhu, kelembapan, gas/asap berskala MQ-2, dan estimasi debu PM2.5 ke satu sistem dengan autentikasi aman serta pemisahan peran User &amp; Admin.</p>
       </section>
 
       <section className="portfolio-section" aria-labelledby="arch-title">
@@ -53,7 +52,7 @@ export default function Portfolio() {
       </section>
 
       <section className="portfolio-section" aria-labelledby="coverage-title">
-        <div className="section-heading"><div><p className="section-kicker">Cakupan Kecamatan</p><h2 id="coverage-title">6 Wilayah Monitoring Balikpapan</h2></div></div>
+        <div className="section-heading"><div><p className="section-kicker">Cakupan Kecamatan</p><h2 id="coverage-title">5 Wilayah Monitoring Balikpapan</h2></div></div>
         <div className="kecamatan-grid">
           {REGIONS.map((name, index) => (
             <article className="kecamatan-card" key={name}>

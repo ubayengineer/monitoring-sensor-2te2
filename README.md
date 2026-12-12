@@ -1,10 +1,9 @@
 # SensorTE2 — Monitoring Sensor Kota Balikpapan
 
-SensorTE2 adalah platform pemantauan suhu, kelembapan, gas/asap, dan debu PM2.5 dari titik-titik sensor yang direncanakan di enam kecamatan Kota Balikpapan, termasuk rumah masing-masing kelompok proyek:
+SensorTE2 adalah platform pemantauan suhu, kelembapan, gas/asap, dan debu PM2.5 dari titik-titik sensor yang direncanakan di lima kecamatan Kota Balikpapan, termasuk rumah masing-masing kelompok proyek:
 
 - **Balikpapan Utara**
 - **Balikpapan Selatan**
-- **Balikpapan Timur**
 - **Balikpapan Barat**
 - **Balikpapan Tengah**
 - **Balikpapan Kota**
@@ -23,14 +22,14 @@ SensorTE2 adalah platform pemantauan suhu, kelembapan, gas/asap, dan debu PM2.5 
    - Login dilindungi Cloudflare Turnstile; verifikasi token dilakukan server-side.
    - Proteksi anti brute force membatasi percobaan login gagal per akun+IP (maksimal 5 kali dalam 15 menit) dan per IP (maksimal 15 kali dalam 15 menit), mengembalikan HTTP `429` dengan header `Retry-After` serta penguncian bertahap.
 3. **Pemisahan Dashboard User dan Admin**
-   - **Dashboard User (`/dashboard/user`) — Akses Terbatas**: menampilkan ringkasan 6 kecamatan, kartu sensor terkini, grafik tren, dan tabel riwayat secara baca-saja.
+   - **Dashboard User (`/dashboard/user`) — Akses Terbatas**: menampilkan ringkasan 5 kecamatan, kartu sensor terkini, grafik tren, dan tabel riwayat secara baca-saja.
    - **Dashboard Admin (`/dashboard/admin`) — Akses Luas**: memiliki seluruh fitur monitoring plus ekspor CSV (`/api/download`), penghapusan rekaman sensor, **peninjauan & manajemen akun** (buat akun, ubah peran `user`/`admin`, aktifkan/tangguhkan akun, buka kunci login, hapus akun), serta **audit log keamanan & blokir brute force**.
 
 ## Menjalankan Aplikasi
 
 ### Mode Penyimpanan Lokal (Tanpa MySQL)
 
-Jika variabel `DB_HOST` dan `DB_NAME` belum diatur, server otomatis berjalan dalam mode penyimpanan lokal (`data/local_db.json`) dengan data awal sensor untuk 6 kecamatan Balikpapan serta akun demo bawaan:
+Jika variabel `DB_HOST` dan `DB_NAME` belum diatur, server otomatis berjalan dalam mode penyimpanan lokal (`data/local_db.json`) dengan data awal sensor untuk 5 kecamatan Balikpapan serta akun demo bawaan:
 
 - **Admin**: `admin` / `AdminSensorTE2!23`
 - **User**: `user` / `UserSensorTE2!23`
