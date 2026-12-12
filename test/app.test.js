@@ -108,6 +108,8 @@ async function runTests() {
   const { app } = createApp({
     db,
     sessionSecret: 'test-session-secret-with-at-least-32-chars',
+    turnstileSiteKey: '',
+    turnstileSecretKey: '',
     rateLimiterConfig: {
       maxAccountFailures: 3,
       baseAccountLockMs: 60000,
@@ -120,22 +122,34 @@ async function runTests() {
   });
 
   try {
-    // 1. Landing page, Portofolio, and 6 Balikpapan kecamatan
+    // 1. React app shell, frontend bundle, and Google Maps implementation
     const home = await request(server, 'GET', '/');
     assert.strictEqual(home.status, 200);
-    assert(home.text.includes('Portofolio'));
-    assert(home.text.includes('Dashboard'));
-    assert(home.text.includes('Lokasi'));
-    assert(home.text.includes('maps.google.com/maps'));
-    assert(!home.text.includes('openstreetmap.org'));
+    assert(home.text.includes('id="root"'));
+    const appScript = home.text.match(/src="([^"]+\.js)"/);
+    assert(appScript, 'React bundle is missing from the app shell');
+    const frontendBundle = await request(server, 'GET', appScript[1]);
+    assert.strictEqual(frontendBundle.status, 200);
+    assert(frontendBundle.text.includes('maps.google.com/maps'));
+    assert(frontendBundle.text.includes('challenges.cloudflare.com'));
     for (const region of REGIONS) {
-      assert(home.text.includes(region), `Landing page missing region ${region}`);
+      assert(frontendBundle.text.includes(region), `React app missing region ${region}`);
     }
     assert.strictEqual(REGIONS.length, 6);
 
     const portfolio = await request(server, 'GET', '/portofolio');
     assert.strictEqual(portfolio.status, 200);
-    assert(portfolio.text.includes('Portofolio'));
+    assert(portfolio.text.includes('id="root"'));
+
+    const loginPage = await request(server, 'GET', '/login');
+    assert.strictEqual(loginPage.status, 200);
+    assert(loginPage.text.includes('id="root"'));
+
+    const unknownPage = await request(server, 'GET', '/not-a-page');
+    assert.strictEqual(unknownPage.status, 200);
+    assert(unknownPage.text.includes('id="root"'));
+    const unknownApi = await request(server, 'GET', '/api/not-a-route');
+    assert.strictEqual(unknownApi.status, 404);
 
     // 2. Dashboard routes require authentication
     const dashAnon = await request(server, 'GET', '/dashboard');

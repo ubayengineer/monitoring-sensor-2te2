@@ -135,7 +135,15 @@ function createApp(options = {}) {
   const app = express();
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '16kb' }));
-  app.use(express.static(path.join(__dirname, 'public')));
+  const frontendBuild = path.join(__dirname, 'dist');
+  const frontendIndex = path.join(frontendBuild, 'index.html');
+  app.use('/assets', express.static(path.join(frontendBuild, 'assets'), { immutable: true, maxAge: '1y' }));
+  app.use(express.static(frontendBuild, { index: false }));
+  app.use(express.static(path.join(__dirname, 'public'), { index: false }));
+
+  function sendFrontend(req, res) {
+    return res.sendFile(frontendIndex);
+  }
 
   function createSessionToken(user) {
     const payload = encodeBase64Url(Buffer.from(JSON.stringify({
@@ -259,8 +267,10 @@ function createApp(options = {}) {
   }
 
   // Public pages & public API
+  app.get('/', sendFrontend);
+
   app.get('/portofolio', (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'portofolio.html'));
+    sendFrontend(req, res);
   });
 
   app.get('/api/public/regions', (req, res) => {
@@ -301,7 +311,7 @@ function createApp(options = {}) {
         // Proceed to login page if session lookup fails
       }
     }
-    return res.sendFile(path.join(__dirname, 'public', 'login.html'));
+    return sendFrontend(req, res);
   });
 
   app.post('/api/login', async (req, res) => {
@@ -438,11 +448,11 @@ function createApp(options = {}) {
   });
 
   app.get('/dashboard/user', requireAuthentication, (req, res) => {
-    return res.sendFile(path.join(__dirname, 'private', 'dashboard-user.html'));
+    return sendFrontend(req, res);
   });
 
   app.get('/dashboard/admin', requireAuthentication, requireAdmin, (req, res) => {
-    return res.sendFile(path.join(__dirname, 'private', 'dashboard-admin.html'));
+    return sendFrontend(req, res);
   });
 
   // Sensor monitoring endpoints (accessible by both user & admin)
@@ -720,6 +730,11 @@ function createApp(options = {}) {
       detail: `Admin menghapus blokir login (${key || username}).`
     });
     return res.json({ ok: true, unlocked });
+  });
+
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api/')) return next();
+    return sendFrontend(req, res);
   });
 
   return { app, db, rateLimiter };

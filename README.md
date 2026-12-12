@@ -11,6 +11,9 @@ Sensorly adalah platform pemantauan data sensor lingkungan (suhu, asap, dan kual
 
 ## Fitur Utama
 
+- **Frontend React**
+  - Halaman beranda, portofolio, login, dashboard User, dan dashboard Admin dirender sebagai aplikasi React.
+  - Vite membangun frontend ke `dist/`; Express tetap menangani API, autentikasi, dan kontrol akses halaman.
 1. **Landing Page & Sidebar Navigasi (`/`)**
    - Penjelasan singkat sistem monitoring sensor dan peta Google Maps.
    - Sidebar berisi pilihan **Beranda**, **Portofolio** (`/portofolio`), **Dashboard** (`/dashboard`), dan **Lokasi** (sub-menu 6 kecamatan Balikpapan).
@@ -32,12 +35,25 @@ Jika variabel `DB_HOST` dan `DB_NAME` belum diatur, server otomatis berjalan dal
 - **Admin**: `admin` / `AdminSensorly!23`
 - **User**: `user` / `UserSensorly!23`
 
-Jalankan:
+Build lalu jalankan:
 
 ```sh
 npm install
+npm run build
 npm start
 ```
+
+Untuk pengembangan dengan hot reload, jalankan backend dan frontend pada dua terminal:
+
+```sh
+# Terminal 1 — API Express
+npm run dev:server
+
+# Terminal 2 — Vite + React
+npm run dev
+```
+
+Frontend tersedia di `http://localhost:5173`; permintaan `/api` diteruskan ke Express di port `8080`.
 
 ### Mode Produksi / Clever Cloud (MySQL + MQTT)
 
