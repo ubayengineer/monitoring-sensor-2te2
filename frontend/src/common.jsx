@@ -42,6 +42,7 @@ export function BrandMark() {
 
 export function PublicLayout({ children, page }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState(false);
   const [locationsOpen, setLocationsOpen] = useState(false);
 
   useEffect(() => {
@@ -50,7 +51,7 @@ export function PublicLayout({ children, page }) {
   }, [menuOpen]);
 
   return (
-    <div className="app-layout">
+    <div className={`app-layout ${desktopSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
       <button
         className="sidebar-backdrop"
         type="button"
@@ -58,7 +59,13 @@ export function PublicLayout({ children, page }) {
         aria-label="Tutup menu"
         onClick={() => setMenuOpen(false)}
       />
-      <aside className="sidebar" aria-label="Menu utama">
+      <aside
+        id="primary-sidebar"
+        className="sidebar"
+        aria-label="Menu utama"
+        aria-hidden={desktopSidebarCollapsed}
+        inert={desktopSidebarCollapsed}
+      >
         <div className="sidebar-header">
           <Link className="brand" to="/" aria-label="Sensorly, beranda" onClick={() => setMenuOpen(false)}>
             <BrandMark />Sensorly
@@ -114,11 +121,24 @@ export function PublicLayout({ children, page }) {
           <header className="topbar">
             <div className="topbar-left">
               <button
+                className="menu-toggle desktop-sidebar-toggle"
+                type="button"
+                aria-controls="primary-sidebar"
+                aria-expanded={!desktopSidebarCollapsed}
+                onClick={() => setDesktopSidebarCollapsed((collapsed) => !collapsed)}
+              >
+                <span aria-hidden="true">{desktopSidebarCollapsed ? '☰' : '×'}</span>
+                {desktopSidebarCollapsed ? 'Buka menu' : 'Tutup menu'}
+              </button>
+              <button
                 className="menu-toggle"
                 type="button"
                 aria-label="Buka menu"
                 aria-expanded={menuOpen}
-                onClick={() => setMenuOpen(true)}
+                onClick={() => {
+                  setDesktopSidebarCollapsed(false);
+                  setMenuOpen(true);
+                }}
               >
                 <span aria-hidden="true">☰</span>Menu
               </button>

@@ -307,6 +307,19 @@ button { font: inherit; }
 
 .menu-toggle svg { width: 18px; height: 18px; }
 
+@media (min-width: 961px) {
+  .sidebar {
+    transition: margin-left 0.28s ease, visibility 0s linear 0.28s;
+  }
+
+  .sidebar-collapsed .sidebar {
+    margin-left: calc(0px - var(--sidebar-width));
+    visibility: hidden;
+  }
+
+  .desktop-sidebar-toggle { display: inline-flex; }
+}
+
 .hero {
   position: relative;
   overflow: hidden;
