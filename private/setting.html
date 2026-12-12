@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eff3f5">
+  <title>Setting — Sensor 2TE2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/setting.css">
+  <script src="/js/setting.js" defer></script>
+</head>
+<body>
+  <div class="dashboard-shell">
+    <header class="dashboard-header">
+      <div class="topbar-inner">
+        <a class="brand" href="/" aria-label="Sensor 2TE2">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v3m0 12v3M5.64 5.64l2.12 2.12m8.48 8.48 2.12 2.12M3 12h3m12 0h3M5.64 18.36l2.12-2.12m8.48-8.48 2.12-2.12"/>
+              <circle cx="12" cy="12" r="4"/>
+              <circle cx="12" cy="12" r="1" fill="currentColor"/>
+            </svg>
+          </span>
+          <span class="brand-text">Sensor 2TE2</span>
+        </a>
+
+        <button class="menu-toggle" id="menu-open" type="button" aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <section class="page-head" aria-labelledby="page-title">
+        <p class="eyebrow"><span class="eyebrow-dot"></span>Khusus owner</p>
+        <h1 id="page-title">Setting</h1>
+        <p class="page-sub">Kelola akun yang boleh masuk ke dashboard dan atur lokasi pemasangan alat tiap kelompok.</p>
+      </section>
+
+      <div class="setting-tabs" role="tablist" aria-label="Menu setting">
+        <button class="setting-tab is-selected" id="tab-akun" type="button" role="tab" aria-selected="true" aria-controls="panel-akun" data-panel="akun">Akun pengguna</button>
+        <button class="setting-tab" id="tab-lokasi" type="button" role="tab" aria-selected="false" aria-controls="panel-lokasi" data-panel="lokasi">Lokasi alat</button>
+      </div>
+
+      <!-- ===== Akun ===== -->
+      <section class="setting-panel" id="panel-akun" role="tabpanel" aria-labelledby="tab-akun">
+        <div class="setting-grid">
+          <form class="setting-card" id="akun-form" novalidate autocomplete="off">
+            <p class="section-kicker">Akun baru</p>
+            <h2>Buat akun</h2>
+
+            <label class="field">
+              <span>Nama lengkap</span>
+              <input type="text" id="akun-nama" maxlength="60" required placeholder="Contoh: Budi Santoso">
+            </label>
+
+            <label class="field">
+              <span>Username</span>
+              <input type="text" id="akun-username" maxlength="30" required placeholder="Contoh: budi.s" autocapitalize="none" spellcheck="false">
+              <small>3–30 karakter: huruf, angka, titik, garis bawah, atau strip.</small>
+            </label>
+
+            <label class="field">
+              <span>Password</span>
+              <div class="password-wrap">
+                <input type="password" id="akun-password" minlength="8" required autocomplete="new-password" placeholder="Minimal 8 karakter">
+                <button type="button" class="password-toggle" id="akun-toggle" aria-label="Tampilkan password" aria-pressed="false">Lihat</button>
+              </div>
+            </label>
+
+            <label class="field">
+              <span>Ulangi password</span>
+              <input type="password" id="akun-password2" required autocomplete="new-password" placeholder="Ketik ulang password">
+            </label>
+
+            <label class="field">
+              <span>Peran</span>
+              <select id="akun-role">
+                <option value="pengguna">Pengguna — hanya melihat dashboard</option>
+                <option value="owner">Owner — bisa membuka Setting</option>
+              </select>
+            </label>
+
+            <p class="form-notice" id="akun-notice" role="status" hidden></p>
+            <button class="btn-primary" id="akun-submit" type="submit">Buat akun</button>
+          </form>
+
+          <div class="setting-card">
+            <div class="card-head">
+              <div>
+                <p class="section-kicker">Terdaftar</p>
+                <h2>Daftar akun</h2>
+              </div>
+              <span class="record-count" id="akun-count">0 akun</span>
+            </div>
+            <div class="table-scroll">
+              <table class="mini-table">
+                <thead>
+                  <tr><th>Nama</th><th>Username</th><th>Peran</th><th>Status</th></tr>
+                </thead>
+                <tbody id="akun-body">
+                  <tr><td class="table-empty" colspan="4">Memuat akun...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Lokasi alat ===== -->
+      <section class="setting-panel" id="panel-lokasi" role="tabpanel" aria-labelledby="tab-lokasi" hidden>
+        <div class="location-grid">
+          <div class="setting-card location-list-card">
+            <p class="section-kicker">Pilih kelompok</p>
+            <h2>Alat per kelompok</h2>
+            <div class="location-list" id="location-list"></div>
+          </div>
+
+          <form class="setting-card" id="lokasi-form" novalidate autocomplete="off">
+            <p class="section-kicker">Atur lokasi</p>
+            <h2 id="lokasi-title">Pilih kelompok</h2>
+
+            <label class="field">
+              <span>Nama lokasi</span>
+              <input type="text" id="lokasi-nama" maxlength="120" placeholder="Contoh: Atap Gedung Lab 2TE2">
+            </label>
+
+            <label class="field">
+              <span>Alamat / keterangan</span>
+              <textarea id="lokasi-alamat" rows="2" maxlength="255" placeholder="Contoh: Politeknik Negeri Balikpapan, lantai 3"></textarea>
+            </label>
+
+            <div class="field-row">
+              <label class="field">
+                <span>Latitude</span>
+                <input type="text" id="lokasi-lat" inputmode="decimal" placeholder="-1.2379">
+              </label>
+              <label class="field">
+                <span>Longitude</span>
+                <input type="text" id="lokasi-lng" inputmode="decimal" placeholder="116.8529">
+              </label>
+            </div>
+
+            <button class="btn-ghost" id="lokasi-gps" type="button">Gunakan lokasi saya saat ini</button>
+
+            <div class="map-preview" id="map-preview">
+              <p class="map-placeholder" id="map-placeholder">Isi latitude dan longitude untuk melihat peta.</p>
+              <iframe id="map-frame" title="Pratinjau lokasi alat" loading="lazy" referrerpolicy="no-referrer" hidden></iframe>
+            </div>
+            <a class="map-link" id="map-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Buka di OpenStreetMap</a>
+
+            <p class="form-notice" id="lokasi-notice" role="status" hidden></p>
+            <button class="btn-primary" id="lokasi-submit" type="submit" disabled>Simpan lokasi</button>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>Sensor 2TE2 · Sistem Monitoring Sensor Kelas</span>
+      <span>Setting hanya dapat diakses oleh owner</span>
+    </footer>
+  </div>
+
+  <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+  <aside class="sidebar" id="sidebar" aria-label="Menu navigasi" aria-hidden="true" inert>
+    <div class="sidebar-header">
+      <span class="sidebar-title">Menu navigasi</span>
+      <button class="sidebar-close" id="menu-close" type="button" aria-label="Tutup menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <path d="m6 6 12 12M18 6 6 18"/>
+        </svg>
+      </button>
+    </div>
+    <div class="sidebar-user">
+      <span class="user-avatar" id="user-avatar" aria-hidden="true">A</span>
+      <div class="user-info">
+        <small>Masuk sebagai</small>
+        <strong id="user-badge">Akun</strong>
+      </div>
+    </div>
+    <p class="nav-label">Halaman</p>
+    <nav class="sidebar-nav">
+      <a class="nav-link" href="/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1Z"/>
+        </svg>
+        Beranda
+      </a>
+      <a class="nav-link" href="/dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/>
+        </svg>
+        Dashboard
+      </a>
+      <a class="nav-link active" href="/setting" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>
+        </svg>
+        Setting
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-note">Halaman Setting hanya tampil untuk akun dengan peran owner.</div>
+      <button class="logout-button" id="logout-button" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 21H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h4M16 17l5-5-5-5M21 12H9"/>
+        </svg>
+        Keluar
+      </button>
+    </div>
+  </aside>
+</body>
+</html>

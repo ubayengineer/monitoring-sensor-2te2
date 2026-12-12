@@ -3,10 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f7f4">
-  <meta name="description" content="Kenali Sensorly, sistem monitoring sensor lingkungan kelas dan lokasi penempatannya.">
-  <title>Sensorly — Beranda</title>
+  <meta name="theme-color" content="#f6f8f9">
+  <meta name="description" content="Sensor 2TE2 memantau suhu, kelembapan, kualitas udara, dan asap dari sensor yang terpasang di Balikpapan.">
+  <title>Sensor 2TE2</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a2433'/%3E%3Cpath d='M4 17h5l3-8 5 14 3-6h8' fill='none' stroke='%23f2b134' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script defer src="js/peta.js"></script>
 </head>
 <body>
   <div class="page-shell">
@@ -80,33 +86,15 @@
       </section>
 
       <section class="map-section" id="lokasi-sensor" aria-labelledby="map-title">
-        <div class="section-heading">
-          <div>
-            <p class="section-kicker">Lokasi perangkat</p>
-            <h2 id="map-title">Peta penempatan sensor</h2>
-          </div>
-          <span class="map-status">Titik simulasi</span>
-        </div>
+        <h2 id="map-title">Lokasi perangkat</h2>
         <div class="map-card">
           <div class="map-canvas">
             <iframe
-              title="Peta OpenStreetMap dengan titik lokasi simulasi sensor di Balikpapan"
+              title="Peta OpenStreetMap lokasi sensor di Balikpapan"
               src="https://www.openstreetmap.org/export/embed.html?bbox=116.8029%2C-1.2879%2C116.9029%2C-1.1879&amp;layer=mapnik&amp;marker=-1.2379%2C116.8529"
               loading="lazy"
               referrerpolicy="no-referrer">
             </iframe>
-          </div>
-          <div class="map-details">
-            <p class="section-kicker">Informasi peta</p>
-            <h3>Koordinat simulasi</h3>
-            <p><strong>-1.2379, 116.8529</strong><br>Balikpapan, Indonesia</p>
-            <div class="location-note">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>
-              </svg>
-              <span>Lokasi ini hanya contoh untuk pratinjau. Ganti dengan koordinat sensor yang sebenarnya sebelum digunakan.</span>
-            </div>
-            <a class="map-link" href="https://www.openstreetmap.org/?mlat=-1.2379&amp;mlon=116.8529#map=14/-1.2379/116.8529" target="_blank" rel="noopener noreferrer">Buka peta lebih besar</a>
           </div>
         </div>
       </section>
