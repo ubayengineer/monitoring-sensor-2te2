@@ -161,7 +161,7 @@ function HistoryChart({ records, metric }) {
       context.textBaseline = 'middle';
 
       for (let line = 0; line <= 4; line += 1) {
-        const value = minimum + ((maximum - minimum) * line) / 4;
+        const value = maximum - ((maximum - minimum) * line) / 4;
         const lineY = margin.top + (plotHeight * line) / 4;
         context.strokeStyle = '#edf1ed';
         context.beginPath();
