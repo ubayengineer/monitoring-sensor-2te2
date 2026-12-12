@@ -9,15 +9,18 @@ import {
 } from '../common';
 
 const METRICS = {
-  suhu: { label: 'Suhu', unit: '°C', scale: 45, lowSafe: 18, highSafe: 30, lowWarning: 16, highWarning: 35 },
-  asap: { label: 'Asap', unit: 'raw', scale: 500, safeMax: 100, warningMax: 300 },
-  udara: { label: 'Udara', unit: 'raw', scale: 500, safeMax: 100, warningMax: 300 }
+  suhu: { label: 'Suhu', unit: '°C', scale: 45 },
+  kelembapan: { label: 'Kelembapan', unit: '%', scale: 100 },
+  asap: { label: 'Gas/Asap (MQ-2)', unit: 'skala 0–500', scale: 500, safeMax: 100, warningMax: 300 },
+  udara: { label: 'Debu PM2.5', unit: 'µg/m³', scale: 150, safeMax: 55, warningMax: 150 }
 };
+const ALARM_METRICS = ['suhu', 'asap', 'udara'];
 const STATUS = {
   safe: { label: 'Aman', color: '#32875a', priority: 0 },
   warning: { label: 'Waspada', color: '#bc8129', priority: 1 },
   danger: { label: 'Bahaya', color: '#c64f47', priority: 2 },
-  neutral: { label: 'Data tidak lengkap', color: '#89958d', priority: -1 }
+  neutral: { label: 'Data tidak lengkap', color: '#89958d', priority: -1 },
+  info: { label: 'Informasi', color: '#547db5', priority: -1 }
 };
 const CHART_COLORS = ['#155eef', '#547db5', '#c1842b', '#a25b9a', '#3195a0', '#ce6455'];
 const PAGE_SIZE = 25;
@@ -34,17 +37,16 @@ function classify(metric, rawValue) {
   if (!Number.isFinite(value)) return 'neutral';
   const rule = METRICS[metric];
   if (metric === 'suhu') {
-    if (value >= rule.lowSafe && value <= rule.highSafe) return 'safe';
-    if (value >= rule.lowWarning && value <= rule.highWarning) return 'warning';
-    return 'danger';
+    if (value > 35) return 'danger';
+    return value > 32 ? 'warning' : 'safe';
   }
-  if (value <= rule.safeMax) return 'safe';
-  if (value <= rule.warningMax) return 'warning';
-  return 'danger';
+  if (metric === 'kelembapan') return 'info';
+  if (value > rule.warningMax) return 'danger';
+  return value > rule.safeMax ? 'warning' : 'safe';
 }
 
 function overallStatus(sensor) {
-  const statuses = Object.keys(METRICS).map((metric) => classify(metric, sensor[metric]));
+  const statuses = ALARM_METRICS.map((metric) => classify(metric, sensor[metric]));
   if (statuses.includes('neutral')) return 'neutral';
   return statuses.reduce((worst, status) => STATUS[status].priority > STATUS[worst].priority ? status : worst, 'safe');
 }
@@ -58,7 +60,7 @@ function Gauge({ metric, value }) {
   const status = classify(metric, value);
   const numeric = Number(value);
   const progress = Number.isFinite(numeric) ? Math.max(0, Math.min(100, (numeric / rule.scale) * 100)) : 0;
-  const shown = formatValue(value, metric === 'suhu' ? 1 : 0);
+  const shown = formatValue(value, metric === 'suhu' || metric === 'kelembapan' ? 1 : 0);
   return (
     <div className="gauge">
       <div
@@ -87,6 +89,7 @@ function SensorCards({ sensors, region, busy }) {
         <div className="sensor-card-header">
           <div>
             <div className="sensor-id">Sensor {sensor.sensor_id || 'tanpa ID'}</div>
+            <div className="sensor-location">{sensor.wilayah || region}</div>
             <div className="sensor-time">Terakhir dibaca {formatDate(sensor.waktu, { seconds: true })}</div>
           </div>
           <StatusBadge status={status} />
@@ -104,6 +107,7 @@ function HistoryChart({ records, metric }) {
   const series = useMemo(() => {
     const grouped = new Map();
     records.forEach((record) => {
+      if (record[metric] === null || record[metric] === undefined || String(record[metric]).trim() === '') return;
       const value = Number(record[metric]);
       const date = new Date(record.waktu);
       if (!Number.isFinite(value) || Number.isNaN(date.getTime())) return;
@@ -547,7 +551,7 @@ function Dashboard({ adminOnly = false }) {
 
         {(!adminOnly || adminTab === 'monitoring') && (
           <>
-            <div className="threshold-notice" role="note"><strong>Ambang status sementara.</strong> Suhu aman 18–30°C, waspada 16–&lt;18°C atau &gt;30–35°C, selain itu bahaya. Asap dan udara (nilai mentah): ≤100 aman, &gt;100–300 waspada, &gt;300 bahaya.</div>
+            <div className="threshold-notice" role="note"><strong>Ambang mengikuti firmware ESP32.</strong> Suhu &gt;32°C waspada, &gt;35°C bahaya; gas/asap MQ-2 &gt;100 waspada, &gt;300 bahaya pada skala 0–500; debu PM2.5 &gt;55 µg/m³ waspada, &gt;150 µg/m³ bahaya. Kelembapan ditampilkan tanpa memengaruhi status alarm.</div>
             {adminOnly && (
               <div className="download-actions">
                 <a className="download-link" href={`/api/download?wilayah=${encodeURIComponent(region)}`}>Unduh CSV Kecamatan</a>
@@ -614,16 +618,17 @@ function Dashboard({ adminOnly = false }) {
                 <div className="table-card">
                   <div className="table-scroll">
                     <table>
-                      <thead><tr><th>Waktu</th><th>Sensor</th><th>Suhu</th><th>Asap</th><th>Udara</th><th>Status</th>{adminOnly && <th>Aksi Admin</th>}</tr></thead>
+                      <thead><tr><th>Waktu</th><th>Sensor</th><th>Suhu (°C)</th><th>Kelembapan (%)</th><th>Gas/Asap (0–500)</th><th>PM2.5 (µg/m³)</th><th>Status</th>{adminOnly && <th>Aksi Admin</th>}</tr></thead>
                       <tbody>
                         {!visibleRecords.length
-                          ? <tr><td className="table-empty" colSpan={adminOnly ? 7 : 6}>Belum ada riwayat untuk {region}.</td></tr>
+                          ? <tr><td className="table-empty" colSpan={adminOnly ? 8 : 7}>Belum ada riwayat untuk {region}.</td></tr>
                           : visibleRecords.map((record) => {
                             const status = overallStatus(record);
                             return (
                               <tr key={record.id}>
                                 <td>{formatDate(record.waktu, { seconds: true })}</td><td>{record.sensor_id || '—'}</td>
-                                <td>{formatValue(record.suhu, 1)}</td><td>{formatValue(record.asap, 0)}</td><td>{formatValue(record.udara, 0)}</td>
+                                <td>{formatValue(record.suhu, 1)}</td><td>{formatValue(record.kelembapan, 1)}</td>
+                                <td>{formatValue(record.asap, 0)}</td><td>{formatValue(record.udara, 0)}</td>
                                 <td><StatusBadge status={status} className="table-status" /></td>
                                 {adminOnly && <td><button className="btn-sm danger" type="button" onClick={() => deleteSensor(record.id)}>Hapus</button></td>}
                               </tr>

@@ -1,5 +1,29 @@
 const mqtt = require('mqtt');
-const { REGION_SET } = require('./lib/regions');
+const { getCanonicalRegion } = require('./lib/regions');
+
+function parseSensorMessage(message) {
+  const data = JSON.parse(message.toString());
+  const sensorId = typeof data.sensor_id === 'string' ? data.sensor_id.trim() : '';
+  const wilayah = typeof data.wilayah === 'string' ? data.wilayah.trim() : '';
+  const rawValues = [data.suhu, data.kelembapan, data.asap, data.udara];
+  const values = rawValues.map(Number);
+  const hasValidReadings = rawValues.every((value) =>
+    value !== null && value !== undefined && String(value).trim() !== ''
+  ) && values.every(Number.isFinite);
+
+  if (!sensorId || !getCanonicalRegion(wilayah) || !hasValidReadings) {
+    throw new Error('Diperlukan sensor_id, wilayah Balikpapan yang valid, suhu, kelembapan, asap, dan udara.');
+  }
+
+  return {
+    sensor_id: sensorId,
+    wilayah,
+    suhu: values[0],
+    kelembapan: values[1],
+    asap: values[2],
+    udara: values[3]
+  };
+}
 
 function startMqttWorker(db) {
   if (process.env.DISABLE_MQTT === 'true') {
@@ -26,36 +50,23 @@ function startMqttWorker(db) {
   });
 
   client.on('message', async (topic, message) => {
+    let reading;
     try {
-      const data = JSON.parse(message.toString());
-      const sensorId = typeof data.sensor_id === 'string' ? data.sensor_id.trim() : '';
-      const rawValues = [data.suhu, data.asap, data.udara];
-      const values = rawValues.map(Number);
-      const hasValidReadings = rawValues.every((value) =>
-        value !== null && value !== undefined && String(value).trim() !== ''
-      ) && values.every(Number.isFinite);
-
-      if (sensorId && REGION_SET.has(data.wilayah) && hasValidReadings) {
-        await db.insertSensorReading({
-          sensor_id: sensorId,
-          wilayah: data.wilayah,
-          suhu: values[0],
-          asap: values[1],
-          udara: values[2]
-        });
-        console.log(`Data sensor ${sensorId} (${data.wilayah}) tersimpan!`);
-      } else {
-        console.error(
-          'Format data sensor salah; diperlukan sensor_id, wilayah yang valid, suhu, asap, dan udara:',
-          message.toString()
-        );
-      }
+      reading = parseSensorMessage(message);
     } catch (error) {
-      console.error('Format pesan MQTT salah (harus JSON):', message.toString());
+      console.error('Payload MQTT sensor tidak valid:', error.message);
+      return;
+    }
+
+    try {
+      await db.insertSensorReading(reading);
+      console.log(`Data sensor ${reading.sensor_id} (${reading.wilayah}) tersimpan`);
+    } catch (error) {
+      console.error(`Gagal menyimpan pembacaan sensor ${reading.sensor_id}:`, error.message);
     }
   });
 
   return client;
 }
 
-module.exports = { startMqttWorker };
+module.exports = { startMqttWorker, parseSensorMessage };

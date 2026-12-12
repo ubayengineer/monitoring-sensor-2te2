@@ -4,7 +4,7 @@ import { PublicLayout, REGIONS, usePageStyle } from '../common';
 const capabilities = [
   {
     title: 'Integrasi MQTT & Penyimpanan Terstruktur',
-    detail: <>Node sensor mempublikasikan payload JSON (<code>sensor_id</code>, <code>wilayah</code>, <code>suhu</code>, <code>asap</code>, <code>udara</code>) melalui broker MQTT dan divalidasi sebelum disimpan ke database.</>
+    detail: <>Node sensor mempublikasikan payload JSON (<code>sensor_id</code>, <code>wilayah</code>, <code>suhu</code>, <code>kelembapan</code>, <code>asap</code>, <code>udara</code>) melalui broker MQTT dan divalidasi sebelum disimpan ke database.</>
   },
   {
     title: 'Proteksi Anti Brute Force & Bcrypt',
@@ -37,7 +37,7 @@ export default function Portfolio() {
       <section className="portfolio-hero" aria-labelledby="portfolio-title">
         <div className="eyebrow"><span className="eyebrow-line" />Portofolio Proyek 2TE2</div>
         <h1 id="portfolio-title">Arsitektur &amp; cakupan jaringan sensor SensorTE2.</h1>
-        <p>Titik pemantauan direncanakan di enam kecamatan Kota Balikpapan, termasuk rumah masing-masing kelompok proyek. Sensor mengirimkan data suhu, asap, dan kualitas udara ke satu sistem dengan autentikasi aman serta pemisahan peran User &amp; Admin.</p>
+        <p>Titik pemantauan direncanakan di enam kecamatan Kota Balikpapan, termasuk rumah masing-masing kelompok proyek. Sensor mengirimkan data suhu, kelembapan, gas/asap berskala MQ-2, dan estimasi debu PM2.5 ke satu sistem dengan autentikasi aman serta pemisahan peran User &amp; Admin.</p>
       </section>
 
       <section className="portfolio-section" aria-labelledby="arch-title">

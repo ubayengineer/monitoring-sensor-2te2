@@ -7,6 +7,7 @@ const path = require('path');
 const { createApp } = require('../server');
 const { LocalJsonStore } = require('../lib/db');
 const { REGIONS } = require('../lib/regions');
+const { parseSensorMessage } = require('../mqtt_worker');
 
 function request(server, method, reqPath, options = {}) {
   return new Promise((resolve, reject) => {
@@ -100,10 +101,35 @@ async function testTurnstileProtection(db) {
 }
 
 async function runTests() {
+  const firmwareReading = parseSensorMessage(JSON.stringify({
+    sensor_id: 'UTARA-02',
+    wilayah: 'Balikpapan Utara 2',
+    suhu: 29.4,
+    kelembapan: 65.2,
+    asap: 85,
+    udara: 72
+  }));
+  assert.deepStrictEqual(firmwareReading, {
+    sensor_id: 'UTARA-02',
+    wilayah: 'Balikpapan Utara 2',
+    suhu: 29.4,
+    kelembapan: 65.2,
+    asap: 85,
+    udara: 72
+  });
+  assert.throws(() => parseSensorMessage(JSON.stringify({
+    sensor_id: 'UTARA-02',
+    wilayah: 'Balikpapan Utara 2',
+    suhu: 29.4,
+    asap: 85,
+    udara: 72
+  })), /kelembapan/);
+
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sensorte2-test-'));
   const tempDbPath = path.join(tempDir, 'test_db.json');
   const db = new LocalJsonStore(tempDbPath);
   await db.init();
+  await db.insertSensorReading(firmwareReading);
 
   const { app } = createApp({
     db,
@@ -225,6 +251,7 @@ async function runTests() {
     });
     assert.strictEqual(csvRes.status, 200);
     assert(csvRes.text.includes('Balikpapan Timur'));
+    assert(csvRes.text.includes('Kelembapan (%)'));
 
     // 5. Login as User -> restricted dashboard & forbidden from admin APIs
     const userLogin = await request(server, 'POST', '/api/login', {
@@ -251,6 +278,17 @@ async function runTests() {
     });
     assert.strictEqual(userReadingTimur.status, 200);
     assert(Array.isArray(userReadingTimur.json) && userReadingTimur.json.length > 0);
+    assert(userReadingTimur.json.every((reading) => Number.isFinite(Number(reading.kelembapan))));
+
+    const userReadingUtara = await request(server, 'GET', '/api/sensor?wilayah=Balikpapan%20Utara', {
+      headers: { Cookie: userCookie }
+    });
+    assert.strictEqual(userReadingUtara.status, 200);
+    assert(userReadingUtara.json.some((reading) =>
+      reading.sensor_id === 'UTARA-02' &&
+      reading.wilayah === 'Balikpapan Utara 2' &&
+      Number(reading.kelembapan) === 65.2
+    ));
 
     const userHistoryTimur = await request(server, 'GET', '/api/history?wilayah=Balikpapan%20Timur', {
       headers: { Cookie: userCookie }
@@ -258,6 +296,7 @@ async function runTests() {
     assert.strictEqual(userHistoryTimur.status, 200);
     assert(Array.isArray(userHistoryTimur.json) && userHistoryTimur.json.length > 0);
     assert(userHistoryTimur.json.every((record) => record.wilayah === 'Balikpapan Timur' || record.wilayah.startsWith('Balikpapan Timur ')));
+    assert(userHistoryTimur.json.every((record) => Number.isFinite(Number(record.kelembapan))));
 
     const userAdminPage = await request(server, 'GET', '/dashboard/admin', {
       headers: { Cookie: userCookie }

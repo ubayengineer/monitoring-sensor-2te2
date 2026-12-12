@@ -1,6 +1,6 @@
 # SensorTE2 — Monitoring Sensor Kota Balikpapan
 
-SensorTE2 adalah platform pemantauan suhu, asap, dan kualitas udara dari titik-titik sensor yang direncanakan di enam kecamatan Kota Balikpapan, termasuk rumah masing-masing kelompok proyek:
+SensorTE2 adalah platform pemantauan suhu, kelembapan, gas/asap, dan debu PM2.5 dari titik-titik sensor yang direncanakan di enam kecamatan Kota Balikpapan, termasuk rumah masing-masing kelompok proyek:
 
 - **Balikpapan Utara**
 - **Balikpapan Selatan**
@@ -103,11 +103,13 @@ $cfg['Servers'][$i]['port'] = '3306';
 $cfg['Servers'][$i]['auth_type'] = 'cookie';
 ```
 
-Payload MQTT yang diterima:
+Payload MQTT yang diterima dari ESP32 (diterbitkan setiap 10 detik ke `poltekba/2te2/sensor`):
 
 ```json
-{"sensor_id":"TIMUR-01","wilayah":"Balikpapan Timur","suhu":29.4,"asap":85,"udara":72}
+{"sensor_id":"UTARA-02","wilayah":"Balikpapan Utara 2","suhu":29.4,"kelembapan":65.2,"asap":85,"udara":72}
 ```
+
+`suhu` menggunakan °C, `kelembapan` menggunakan persen, `asap` adalah skala gas MQ-2 hasil konversi firmware (0–500, bukan ADC mentah), dan `udara` adalah estimasi debu PM2.5 dalam µg/m³ dari GP2Y1010. Ambang status mengikuti firmware: suhu >32°C waspada dan >35°C bahaya; gas/asap >100 waspada dan >300 bahaya; PM2.5 >55 µg/m³ waspada dan >150 µg/m³ bahaya. Kelembapan ditampilkan tetapi tidak menentukan status alarm. Kolom `kelembapan` ditambahkan otomatis pada tabel MySQL lama; rekaman lama dibiarkan tanpa nilai kelembapan.
 
 ## Pengujian
 

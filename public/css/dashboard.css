@@ -594,7 +594,8 @@ h1 {
 }
 
 .sensor-id { overflow: hidden; font-size: 13px; font-weight: 730; text-overflow: ellipsis; white-space: nowrap; }
-.sensor-time { margin-top: 4px; color: #909b93; font-size: 10px; }
+.sensor-location { overflow: hidden; margin-top: 4px; color: var(--muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.sensor-time { margin-top: 3px; color: #909b93; font-size: 10px; }
 
 .status-pill {
   display: inline-flex;
@@ -608,7 +609,7 @@ h1 {
   font-weight: 750;
 }
 
-.gauge-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.gauge-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 8px; }
 .gauge { min-width: 0; text-align: center; }
 
 .gauge-ring {

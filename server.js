@@ -503,11 +503,11 @@ function createApp(options = {}) {
         ? await db.getAllHistory()
         : await db.getHistoryByRegion(requested);
 
-      const columns = ['ID', 'Wilayah', 'Sensor', 'Suhu', 'Asap', 'Udara', 'Waktu'];
+      const columns = ['ID', 'Wilayah', 'Sensor', 'Suhu (°C)', 'Kelembapan (%)', 'Gas/Asap (skala 0–500)', 'Debu PM2.5 (µg/m³)', 'Waktu'];
       const lines = [columns.map(csvCell).join(',')];
       rows.forEach((row) => {
         lines.push([
-          row.id, row.wilayah, row.sensor_id, row.suhu, row.asap, row.udara, row.waktu
+          row.id, row.wilayah, row.sensor_id, row.suhu, row.kelembapan, row.asap, row.udara, row.waktu
         ].map(csvCell).join(','));
       });
 
