@@ -191,6 +191,163 @@ app.get('/dashboard', requireAuthentication, (req, res) => {
   res.sendFile(path.join(__dirname, 'private', 'dashboard.html'));
 });
 
+// ===== Khusus owner: pengaturan akun & lokasi alat =====
+const USERNAME_PATTERN = /^[A-Za-z0-9_.-]{3,30}$/;
+
+// Buat tabel lokasi alat bila belum ada
+db.query(
+  `CREATE TABLE IF NOT EXISTS lokasi_alat (
+    wilayah VARCHAR(50) NOT NULL PRIMARY KEY,
+    nama_lokasi VARCHAR(120) NULL,
+    alamat VARCHAR(255) NULL,
+    latitude DECIMAL(9,6) NULL,
+    longitude DECIMAL(9,6) NULL,
+    diubah_oleh VARCHAR(100) NULL,
+    diubah_pada TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  ) DEFAULT CHARSET = utf8mb4`,
+  (error) => {
+    if (error) console.error('Gagal menyiapkan tabel lokasi_alat:', error.message);
+  }
+);
+
+// Role dicek ulang ke database agar owner yang sudah diturunkan/dinonaktifkan langsung kehilangan akses
+function requireOwner(req, res, next) {
+  const deny = () => {
+    if (req.path.startsWith('/api/')) {
+      return res.status(403).json({ error: 'Fitur ini hanya untuk owner.' });
+    }
+    return res.redirect('/dashboard');
+  };
+
+  if (req.authenticatedRole !== 'owner') return deny();
+
+  db.query(
+    'SELECT role, status FROM users WHERE username = ? OR nama = ? LIMIT 1',
+    [req.authenticatedUser, req.authenticatedUser],
+    (error, rows) => {
+      if (error) return reportDatabaseError(res, 'Hak akses belum dapat diperiksa.', error);
+      const user = rows && rows[0];
+      if (!user || user.role !== 'owner' || (user.status && user.status !== 'Acc')) return deny();
+      return next();
+    }
+  );
+}
+
+app.get('/setting', requireAuthentication, requireOwner, (req, res) => {
+  res.sendFile(path.join(__dirname, 'private', 'setting.html'));
+});
+
+app.get('/api/akun', requireAuthentication, requireOwner, (req, res) => {
+  db.query(
+    "SELECT nama, username, role, status FROM users ORDER BY (role = 'owner') DESC, nama ASC",
+    (error, rows) => {
+      if (error) return reportDatabaseError(res, 'Daftar akun belum dapat dimuat.', error);
+      return res.json(rows);
+    }
+  );
+});
+
+app.post('/api/akun', requireAuthentication, requireOwner, (req, res) => {
+  const body = req.body || {};
+  const nama = typeof body.nama === 'string' ? body.nama.trim() : '';
+  const username = typeof body.username === 'string' ? body.username.trim() : '';
+  const password = typeof body.password === 'string' ? body.password : '';
+  const role = body.role === 'owner' ? 'owner' : 'pengguna';
+
+  if (nama.length < 2 || nama.length > 60) {
+    return res.status(400).json({ error: 'Nama lengkap harus 2–60 karakter.' });
+  }
+  if (!USERNAME_PATTERN.test(username)) {
+    return res.status(400).json({ error: 'Username 3–30 karakter: huruf, angka, titik, garis bawah, atau strip.' });
+  }
+  if (password.length < 8 || Buffer.byteLength(password) > 72) {
+    return res.status(400).json({ error: 'Password minimal 8 karakter (maksimal 72 byte).' });
+  }
+
+  // Login mencocokkan nama ATAU username, jadi keduanya harus unik terhadap kedua kolom
+  db.query(
+    'SELECT 1 FROM users WHERE nama IN (?, ?) OR username IN (?, ?) LIMIT 1',
+    [nama, username, nama, username],
+    async (error, rows) => {
+      if (error) return reportDatabaseError(res, 'Akun belum dapat dibuat.', error);
+      if (rows && rows.length) {
+        return res.status(409).json({ error: 'Nama atau username sudah dipakai akun lain.' });
+      }
+
+      try {
+        const hash = await bcrypt.hash(password, 10);
+        db.query(
+          'INSERT INTO users (nama, username, password, role, status) VALUES (?, ?, ?, ?, ?)',
+          [nama, username, hash, role, 'Acc'],
+          (insertError) => {
+            if (insertError) return reportDatabaseError(res, 'Akun belum dapat dibuat.', insertError);
+            return res.status(201).json({ ok: true, nama, username, role });
+          }
+        );
+      } catch (hashError) {
+        return reportDatabaseError(res, 'Akun belum dapat dibuat.', hashError);
+      }
+    }
+  );
+});
+
+app.get('/api/lokasi', requireAuthentication, (req, res) => {
+  db.query(
+    'SELECT wilayah, nama_lokasi, alamat, latitude, longitude, diubah_oleh, diubah_pada FROM lokasi_alat',
+    (error, rows) => {
+      if (error) return reportDatabaseError(res, 'Lokasi alat belum dapat dimuat.', error);
+      return res.json(rows.map((row) => ({
+        ...row,
+        latitude: row.latitude === null ? null : Number(row.latitude),
+        longitude: row.longitude === null ? null : Number(row.longitude)
+      })));
+    }
+  );
+});
+
+app.put('/api/lokasi/:wilayah', requireAuthentication, requireOwner, (req, res) => {
+  const wilayah = req.params.wilayah;
+  if (!KELOMPOK_LIST.includes(wilayah)) {
+    return res.status(400).json({ error: 'Kelompok wilayah tidak valid.' });
+  }
+
+  const body = req.body || {};
+  const cleanText = (value, max) => (typeof value === 'string' && value.trim() ? value.trim().slice(0, max) : null);
+  const parseCoordinate = (value, min, max) => {
+    if (value === null || value === undefined || String(value).trim() === '') return null;
+    const number = Number(String(value).replace(',', '.'));
+    return Number.isFinite(number) && number >= min && number <= max ? Number(number.toFixed(6)) : NaN;
+  };
+
+  const namaLokasi = cleanText(body.nama_lokasi, 120);
+  const alamat = cleanText(body.alamat, 255);
+  const latitude = parseCoordinate(body.latitude, -90, 90);
+  const longitude = parseCoordinate(body.longitude, -180, 180);
+
+  if (Number.isNaN(latitude) || Number.isNaN(longitude)) {
+    return res.status(400).json({ error: 'Koordinat tidak valid (latitude −90 s/d 90, longitude −180 s/d 180).' });
+  }
+  if ((latitude === null) !== (longitude === null)) {
+    return res.status(400).json({ error: 'Latitude dan longitude harus diisi bersamaan.' });
+  }
+
+  db.query(
+    `INSERT INTO lokasi_alat (wilayah, nama_lokasi, alamat, latitude, longitude, diubah_oleh)
+     VALUES (?, ?, ?, ?, ?, ?)
+     ON DUPLICATE KEY UPDATE
+       nama_lokasi = VALUES(nama_lokasi),
+       alamat = VALUES(alamat),
+       latitude = VALUES(latitude),
+       longitude = VALUES(longitude),
+       diubah_oleh = VALUES(diubah_oleh)`,
+    [wilayah, namaLokasi, alamat, latitude, longitude, req.authenticatedUser],
+    (error) => {
+      if (error) return reportDatabaseError(res, 'Lokasi alat belum dapat disimpan.', error);
+      return res.json({ ok: true, wilayah, nama_lokasi: namaLokasi, alamat, latitude, longitude });
+    }
+  );
+});
+
 app.get('/api/sensor', requireAuthentication, (req, res) => {
   const selectedGroups = getRequestedKelompokList(req, res);
   if (!selectedGroups) return;
