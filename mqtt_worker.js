@@ -54,9 +54,21 @@ client.on('message', (topic, message) => {
       value !== null && value !== undefined && String(value).trim() !== ''
     ) && values.every(Number.isFinite);
 
+    // Kelembapan bersifat opsional agar kelompok lain yang belum mengirimnya tetap bisa masuk
+    const rawHumidity = data.kelembapan;
+    const humidity = Number(rawHumidity);
+    const hasHumidity = rawHumidity !== null && rawHumidity !== undefined && String(rawHumidity).trim() !== ''
+      && Number.isFinite(humidity) && humidity >= 0 && humidity <= 100;
+
     if (sensorId && KELOMPOK_VALID.has(kelompok) && hasValidReadings) {
-      const sql = 'INSERT INTO data_sensor (sensor_id, wilayah, suhu, asap, udara) VALUES (?, ?, ?, ?, ?)';
-      db.query(sql, [sensorId, kelompok, ...values], (err) => {
+      const [suhu, asap, udara] = values;
+      const sql = hasHumidity
+        ? 'INSERT INTO data_sensor (sensor_id, wilayah, suhu, kelembapan, asap, udara) VALUES (?, ?, ?, ?, ?, ?)'
+        : 'INSERT INTO data_sensor (sensor_id, wilayah, suhu, asap, udara) VALUES (?, ?, ?, ?, ?)';
+      const params = hasHumidity
+        ? [sensorId, kelompok, suhu, humidity, asap, udara]
+        : [sensorId, kelompok, suhu, asap, udara];
+      db.query(sql, params, (err) => {
         if (err) console.error('Gagal simpan ke MySQL:', err.message);
         else console.log(`Data sensor ${sensorId} (${kelompok}) tersimpan!`);
       });

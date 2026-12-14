@@ -542,10 +542,10 @@ function csvCell(value) {
 // ===== Unduh riwayat (Excel) =====
 // Batas status sama dengan yang dipakai dashboard
 const STATUS_RULES = {
-  suhu: { lowSafe: 18, highSafe: 30, lowWarning: 16, highWarning: 35 },
-  kelembapan: { lowSafe: 40, highSafe: 80, lowWarning: 30, highWarning: 90 },
+  suhu: { safeMax: 32, warningMax: 35 },
+  kelembapan: { informational: true },
   asap: { safeMax: 100, warningMax: 300 },
-  udara: { safeMax: 100, warningMax: 300 }
+  udara: { safeMax: 55, warningMax: 150 }
 };
 const STATUS_PRIORITY = { neutral: -1, safe: 0, warning: 1, danger: 2 };
 const STATUS_LABEL = { safe: 'Aman', warning: 'Waspada', danger: 'Bahaya', neutral: 'Data tidak lengkap' };
@@ -567,11 +567,7 @@ function classifyReading(metric, rawValue) {
   const value = toNumberOrNull(rawValue);
   if (value === null) return 'neutral';
   const rule = STATUS_RULES[metric];
-  if (metric === 'suhu' || metric === 'kelembapan') {
-    if (value >= rule.lowSafe && value <= rule.highSafe) return 'safe';
-    if (value >= rule.lowWarning && value <= rule.highWarning) return 'warning';
-    return 'danger';
-  }
+  if (rule.informational) return 'safe';
   if (value <= rule.safeMax) return 'safe';
   if (value <= rule.warningMax) return 'warning';
   return 'danger';
@@ -790,6 +786,54 @@ app.get('/api/download', requireAuthentication, (req, res) => {
     }
   });
 });
+
+// ===== Pembersihan otomatis riwayat sensor =====
+// Hanya N rekaman terbaru PER KELOMPOK yang disimpan (default 75 = 3 halaman tabel x 25 baris).
+// Rekaman terbaru tiap sensor selalu dipertahankan agar status Aktif/Tidak aktif tetap benar.
+// Atur lewat environment variable: HISTORY_KEEP_ROWS (0 = matikan pembersihan), HISTORY_CLEANUP_SECONDS.
+const HISTORY_KEEP_ROWS = Number.isFinite(Number(process.env.HISTORY_KEEP_ROWS)) && process.env.HISTORY_KEEP_ROWS !== ''
+  ? Math.max(0, Math.floor(Number(process.env.HISTORY_KEEP_ROWS)))
+  : 75;
+const HISTORY_CLEANUP_SECONDS = Math.max(10, Number(process.env.HISTORY_CLEANUP_SECONDS) || 60);
+let cleanupRunning = false;
+
+function cleanupOldHistory() {
+  if (!HISTORY_KEEP_ROWS || cleanupRunning) return;
+  cleanupRunning = true;
+
+  const sql = `
+    DELETE FROM data_sensor
+    WHERE id IN (
+      SELECT id FROM (
+        SELECT id, ROW_NUMBER() OVER (PARTITION BY wilayah ORDER BY id DESC) AS urutan
+        FROM data_sensor
+      ) AS bertingkat
+      WHERE urutan > ?
+    )
+    AND id NOT IN (
+      SELECT max_id FROM (
+        SELECT MAX(id) AS max_id FROM data_sensor GROUP BY wilayah, sensor_id
+      ) AS terbaru
+    )
+  `;
+
+  db.query(sql, [HISTORY_KEEP_ROWS], (error, result) => {
+    cleanupRunning = false;
+    if (error) {
+      console.error('Pembersihan riwayat gagal:', error.code || '', error.message);
+      return;
+    }
+    if (result && result.affectedRows > 0) {
+      console.log(`Pembersihan riwayat: ${result.affectedRows} rekaman lama dihapus (simpan ${HISTORY_KEEP_ROWS} terbaru per kelompok).`);
+    }
+  });
+}
+
+if (HISTORY_KEEP_ROWS) {
+  setTimeout(cleanupOldHistory, 5000);
+  setInterval(cleanupOldHistory, HISTORY_CLEANUP_SECONDS * 1000).unref();
+  console.log(`Pembersihan otomatis aktif: simpan ${HISTORY_KEEP_ROWS} rekaman terbaru per kelompok, dicek tiap ${HISTORY_CLEANUP_SECONDS} detik.`);
+}
 
 app.listen(PORT, () => {
   console.log(`Server berjalan di port ${PORT}`);

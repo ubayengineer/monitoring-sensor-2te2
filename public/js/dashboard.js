@@ -17,36 +17,35 @@ const metricRules = {
     unit: '°C',
     scale: 45,
     color: '#d2453d',
-    lowSafe: 18,
-    highSafe: 30,
-    lowWarning: 16,
-    highWarning: 35
+    // Sama dengan alat: Aman <= 32, Waspada > 32, Bahaya > 35 (°C)
+    safeMax: 32,
+    warningMax: 35
   },
   kelembapan: {
     label: 'Kelembapan',
     unit: '%',
     scale: 100,
     color: '#0b5c7a',
-    lowSafe: 40,
-    highSafe: 80,
-    lowWarning: 30,
-    highWarning: 90
+    // Alat tidak memakai kelembapan untuk alarm, jadi hanya ditampilkan (selalu Aman bila ada nilainya)
+    informational: true
   },
   asap: {
     label: 'Asap',
     unit: 'raw',
     scale: 500,
     color: '#c27f0a',
+    // Nilai asap dikirim alat dalam skala 0-500: 1200 ADC = 100 (batas Aman), 2000 ADC = 300 (batas Waspada)
     safeMax: 100,
     warningMax: 300
   },
   udara: {
     label: 'Kualitas Udara',
     unit: 'µg/m³',
-    scale: 500,
+    scale: 300,
     color: '#1f8a6b',
-    safeMax: 100,
-    warningMax: 300
+    // Sama dengan alat (PM2.5): Aman <= 55, Waspada > 55, Bahaya > 150 µg/m³
+    safeMax: 55,
+    warningMax: 150
   }
 };
 
@@ -195,14 +194,8 @@ function classifyMetric(metric, rawValue) {
   const value = toFiniteNumber(rawValue);
   if (value === null) return 'neutral';
 
-  if (metric === 'suhu' || metric === 'kelembapan') {
-    const rule = metricRules[metric];
-    if (value >= rule.lowSafe && value <= rule.highSafe) return 'safe';
-    if (value >= rule.lowWarning && value <= rule.highWarning) return 'warning';
-    return 'danger';
-  }
-
   const rule = metricRules[metric];
+  if (rule.informational) return 'safe';
   if (value <= rule.safeMax) return 'safe';
   if (value <= rule.warningMax) return 'warning';
   return 'danger';
